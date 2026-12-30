@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "build:offline": "tsc --noEmit && vite build --mode offline",
-    "test:ui": "npm run build:offline && tsx tests/browser.ts"
+    "test:ui": "npm run build:offline && tsx tests/browser.ts",
+    "format": "prettier --write index.html src tests vite.config.ts tsconfig.json"
   },
   "type": "module",
   "private": true,
