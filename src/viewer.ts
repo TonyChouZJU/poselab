@@ -1,0 +1,173 @@
+import * as T from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import type { Id } from './course'
+import { V, group, disposeTree, type Mark } from './geometry'
+import { buildArm } from './robot'
+import { drawLesson } from './scenes'
+
+export const views=['默认视角','正视图','侧视图','俯视图']
+const cameraFor=(id:Id)=>{
+  switch(id){
+    case 'fk': return {center:V(42,28,276),height:790,eye:V(.76,-.64,.43)}
+    case 'workspace':case 'jacobian':case 'ik':case 'constraints':
+      return {center:V(id==='constraints'?100:0,0,0),height:1340,eye:V(.14,-.65,1.4)}
+    case 'camera':return {center:V(0,360,0),height:840,eye:V(1,-.5,.48)}
+    case 'depth':return {center:V(0,720,0),height:1310,eye:V(.55,-1,.35)}
+    case 'calibration':return {center:V(65,90,55),height:408,eye:V(.7,-1,.8)}
+    case 'grasp':return {center:V(0,0,69),height:310,eye:V(.55,-.8,1.15)}
+    default:return {center:V(0,0,55),height:id==='rotation'?550:720,eye:V(.78,-1,.65)}
+  }
+}
+function floorGrid(){
+  const g=new T.PlaneGeometry(10000,10000)
+  const mat=new T.ShaderMaterial({
+    transparent:true,side:T.DoubleSide,depthWrite:false,
+    vertexShader:`varying vec2 pos;
+    void main(){pos=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 pos;
+    float grid(float size){
+      vec2 uv=pos/size;
+      vec2 width=fwidth(uv);
+      vec2 g=abs(fract(uv-.5)-.5)/width;
+      return 1.-min(min(g.x,g.y),1.);
+    }
+    void main(){
+      float fade=1.-smoothstep(180.,1700.,length(pos));
+      float l=grid(75.)*.37+grid(375.)*.25;
+      gl_FragColor=vec4(.30,.405,.54,l*fade);
+    }`,
+  })
+  return new T.Mesh(g,mat)
+}
+
+export function makeViewer(host:HTMLDivElement,overlay:SVGSVGElement){
+  const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio*1.25))
+  host.prepend(renderer.domElement)
+  const scene=new T.Scene()
+  const cam=new T.PerspectiveCamera(31,1,2,18000)
+  cam.up.set(0,0,1)
+  const controls=new OrbitControls(cam,renderer.domElement)
+  controls.minDistance=160
+  controls.maxDistance=5500
+  controls.zoomSpeed=.85
+  const pmrem=new T.PMREMGenerator(renderer)
+  const room=new RoomEnvironment()
+  const env=pmrem.fromScene(room,0,.1,100,{size:64})
+  room.dispose()
+  pmrem.dispose()
+  scene.environment=env.texture
+  scene.environmentIntensity=.52
+  scene.add(new T.HemisphereLight(0xe5efff,0x7785a8,.73))
+  function light(x:number,y:number,z:number,color:number,power:number){
+    const l=new T.DirectionalLight(color,power)
+    l.position.set(x,y,z)
+    scene.add(l)
+  }
+  light(3,-5,8,0xfffcf5,1.72)
+  light(-4,4,3,0xa7cbff,1.65)
+  light(4,5,1,0x8befff,.85)
+  const grid=floorGrid()
+  scene.add(grid)
+  const model=group(scene)
+  const robot=group(scene)
+  const move=buildArm(robot)
+  let marks:Mark[]=[]
+  let id:Id='fk',width=0,height=0,request=0
+  const projected=(p:T.Vector3)=>{
+    const v=p.clone().project(cam)
+    return [(v.x+1)*width*.5,(1-v.y)*height*.5,v.z]
+  }
+  function render(){
+    request=0
+    renderer.render(scene,cam)
+    const pixels=Math.min(1,width/535,height/425)
+    const occupied:number[][]=[]
+    // Overlay text comes exclusively from fixed model labels.
+    const captions=marks.map(({at,text,color,dx=0,dy=0})=>{
+      const [x,y,depth]=projected(at)
+      if(Math.abs(depth)>1||x<0||x>width||y<0||y>height)return ''
+      const tx=Math.max(24,Math.min(width-24,x+dx*pixels))
+      const lower=height-(Math.abs(tx-width/2)<115?54:22)
+      const upper=(tx>width-210 || tx<145)?64:18
+      let ty=Math.max(upper,Math.min(lower,y+dy*pixels))
+      const ink=color?'#'+color.toString(16).padStart(6,'0'):'#69e3fc'
+      const w=dx||dy?Math.max(34,text.length*8+14):14
+      for(const shift of [0,27,-27,54,-54,81,-81]){
+        const test=ty+shift
+        if(test>=upper && test<=lower && occupied.every(([px,py,r])=>Math.abs(py-test)>25||Math.abs(px-tx)>(r+w)/2+4)){
+          ty=test
+          break
+        }
+      }
+      occupied.push([tx,ty,w])
+      return `<g fill="${ink}">${dx||dy?`
+      <path d="M${x} ${y} L${tx} ${ty}" stroke="${ink}" stroke-width="1" opacity=".65" />
+      <circle cx="${x}" cy="${y}" r="2.7" stroke="#122330" stroke-width="1"/>
+      <rect x="${tx-w/2}" y="${ty-11}" width="${w}" height="22" rx="5" fill="#10202bcc" stroke="${ink}" stroke-opacity=".45"/>`:''}
+      <text x="${tx}" y="${ty+4.6}" text-anchor="middle">${text}</text></g>`
+    })
+    const compass=[0xff6272,0x4ee59f,0x4b99ff].map((color,i)=>{
+      const t=V().setComponent(i,1).applyQuaternion(cam.quaternion.clone().invert())
+      const x=46+29*t.x,y=height-47-29*t.y,ink='#'+color.toString(16)
+      return `<path d="M46 ${height-47}L${x} ${y}" stroke="${ink}" stroke-width="2.2"/><text x="${x+t.x*10}" y="${y-t.y*10+4}" text-anchor="middle" fill="${ink}">${'XYZ'[i]}</text>`
+    })
+    overlay.innerHTML=captions.join('')+'<g class="gizmo">'+compass.join('')+'</g>'
+  }
+  function queue(){if(!request)request=requestAnimationFrame(render)}
+  function fitFactor(){return (width<470?1.08:1)*Math.max(1,1.20/cam.aspect)}
+  function setView(index=0){
+    const {center,height:h,eye}=cameraFor(id)
+    const dir=[eye,V(0,-1,0),V(1,0,0),V(0,-.00001,1)][index]
+    const distance=h*fitFactor()/(2*Math.tan(cam.fov*Math.PI/360))
+    cam.position.copy(center).addScaledVector(dir.normalize(),distance)
+    controls.target.copy(center)
+    controls.update()
+    queue()
+  }
+  function resize(){
+    const w=host.clientWidth,h=host.clientHeight
+    if(!w||!h)return
+    const first=width===0
+    const previous=fitFactor()
+    width=w;height=h
+    cam.aspect=w/h
+    cam.updateProjectionMatrix()
+    renderer.setSize(w,h,false)
+    if(first)setView()
+    else{
+      cam.position.sub(controls.target).multiplyScalar(fitFactor()/previous).add(controls.target)
+      controls.update()
+      queue()
+    }
+  }
+  controls.addEventListener('change',queue)
+  resize()
+  const observer=new ResizeObserver(resize)
+  observer.observe(host)
+  return {
+    setView,
+    update(next:Id,values:number[],showGrid:boolean,showAxes:boolean,labels:boolean){
+      const changed=id!==next
+      id=next
+      grid.visible=showGrid
+      grid.position.z=id==='depth'||id==='camera'?-350:0
+      grid.scale.setScalar(id==='grasp'?.4:1)
+      robot.visible=id==='fk'
+      disposeTree(model)
+      marks=id==='fk'?move(values,showAxes,labels):drawLesson(model,id,values,showAxes,labels)
+      if(changed)setView()
+      queue()
+    },
+    close(){
+      observer.disconnect()
+      controls.dispose()
+      cancelAnimationFrame(request)
+      disposeTree(scene)
+      env.dispose()
+      renderer.dispose()
+      renderer.domElement.remove()
+    }
+  }
+}
