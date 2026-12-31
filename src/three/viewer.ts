@@ -1,12 +1,13 @@
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import type { Id } from './course'
+import type { SpatialId as Id } from '../curriculum'
 import { V, group, disposeTree, type Mark } from './geometry'
 import { buildArm } from './robot'
 import { drawLesson } from './scenes'
-import { forward, origin } from './math'
+import { forward, origin } from '../experiments/spatial'
 
+export const coverPose = [30, -24, 112, 0, 77, 18]
 export const views = ['默认视角', '正视图', '侧视图', '俯视图']
 const cameraFor = (id: Id) => {
   switch (id) {
@@ -53,7 +54,7 @@ function floorGrid() {
   return new T.Mesh(g, mat)
 }
 
-export function makeViewer(host: HTMLDivElement, overlay: SVGSVGElement) {
+export function makeViewer(host: HTMLDivElement, overlay: SVGSVGElement, cover = false) {
   const renderer = new T.WebGLRenderer({
     antialias: true,
     alpha: true,
@@ -86,6 +87,41 @@ export function makeViewer(host: HTMLDivElement, overlay: SVGSVGElement) {
   light(4, 5, 1, 0x8befff, 0.85)
   const grid = floorGrid()
   scene.add(grid)
+  if (cover) {
+    controls.enableZoom = controls.enablePan = false
+    const tcp = origin(forward(coverPose).tool)
+    const target = group(scene, V(tcp.x, tcp.y, 0))
+    const glow = new T.PointLight(0x22dfff, 30000, 370)
+    glow.position.z = 140
+    target.add(glow)
+    const box = new T.BoxGeometry(112, 112, 112, 15, 15, 15)
+    const scan = new T.Points(
+      box,
+      new T.PointsMaterial({
+        size: 1.5,
+        sizeAttenuation: false,
+        color: 0x49e6ff,
+        opacity: 0.84,
+        transparent: true,
+      }),
+    )
+    scan.position.z = 61
+    scan.add(new T.LineSegments(new T.EdgesGeometry(box), new T.LineBasicMaterial({ color: 0x70efff })))
+    target.add(scan)
+    for (const r of [106, 113, 144]) {
+      target.add(
+        new T.Mesh(
+          new T.RingGeometry(r - 2, r, 96),
+          new T.MeshBasicMaterial({ color: 0x36dfff, transparent: true, opacity: 0.5 }),
+        ),
+      )
+    }
+    const beam = new T.Line(
+      new T.BufferGeometry().setFromPoints([V(0, 0, 118), V(0, 0, tcp.z)]),
+      new T.LineDashedMaterial({ color: 0x5beaff, dashSize: 7, gapSize: 6 }),
+    )
+    target.add(beam.computeLineDistances())
+  }
   const model = group(scene)
   const robot = group(scene)
   const move = buildArm(robot)
@@ -157,7 +193,7 @@ export function makeViewer(host: HTMLDivElement, overlay: SVGSVGElement) {
   // Keep all joint centers and housings visible when the arm straightens.
   // Once a learner pans, rotates or zooms, leave the camera under their control.
   function frameArm() {
-    if (id !== 'fk' || manualView || !joints.length) return
+    if (cover || id !== 'fk' || manualView || !joints.length) return
     const { height: h } = cameraFor(id)
     const back = V(0, 0, 1).applyQuaternion(cam.quaternion)
     const inverse = cam.quaternion.clone().invert()
@@ -176,7 +212,11 @@ export function makeViewer(host: HTMLDivElement, overlay: SVGSVGElement) {
   }
   function setView(index = 0) {
     manualView = false
-    const { center, height: h, eye } = cameraFor(id)
+    const {
+      center,
+      height: h,
+      eye,
+    } = cover ? { center: V(70, 40, 270), height: 753, eye: V(0.72, -0.75, 0.44) } : cameraFor(id)
     const dir = [eye, V(0, -1, 0), V(1, 0, 0), V(0, -0.00001, 1)][index]
     const distance = (h * fitFactor()) / (2 * Math.tan((cam.fov * Math.PI) / 360))
     cam.position.copy(center).addScaledVector(dir.normalize(), distance)
@@ -249,6 +289,7 @@ export function makeViewer(host: HTMLDivElement, overlay: SVGSVGElement) {
       env.dispose()
       renderer.dispose()
       renderer.domElement.remove()
+      renderer.forceContextLoss()
     },
   }
 }

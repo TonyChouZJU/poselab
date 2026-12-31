@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { Id } from './course'
+import type { SpatialId as Id } from '../curriculum'
 import {
   V,
   amber,
@@ -35,7 +35,7 @@ import {
   grasp,
   constraints,
   deg,
-} from './math'
+} from '../experiments/spatial'
 
 export function drawLesson(parent: T.Group, id: Id, q: number[], showAxes: boolean, labels: boolean) {
   const marks: Mark[] = []

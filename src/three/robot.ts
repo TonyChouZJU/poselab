@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { V, cyan, solid, flat, group, box, cyl, ring, surface, axes, type Mark } from './geometry'
-import { forward, origin, rx, ry, rz, chain, tr } from './math'
+import { forward, origin, rx, ry, rz, chain, tr } from '../experiments/spatial'
 
 const pi = Math.PI
 

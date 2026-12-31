@@ -1,7 +1,7 @@
 {
-  "name": "poselab",
+  "name": "embodied-lab",
   "version": "1.0.0",
-  "description": "",
+  "description": "具身机器人交互学习系统",
   "scripts": {
     "test": "tsx --test tests/*.test.ts",
     "dev": "vite",

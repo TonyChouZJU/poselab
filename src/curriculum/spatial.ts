@@ -11,46 +11,9 @@ import {
   Scan,
   Grab,
   ShieldCheck,
-  type LucideIcon,
 } from 'lucide-react'
 
-export const chapters = ['空间数学基础', '机器人运动学', '视觉感知', '抓取规划']
-export const ids = [
-  'rotation',
-  'transform',
-  'workspace',
-  'fk',
-  'ik',
-  'jacobian',
-  'camera',
-  'calibration',
-  'depth',
-  'pose',
-  'grasp',
-  'constraints',
-] as const
-export type Id = (typeof ids)[number]
-export type Param = [
-  name: string,
-  min: number,
-  max: number,
-  initial: number,
-  unit?: string,
-  step?: number,
-]
-export interface Lesson {
-  group: number
-  icon: LucideIcon
-  name: string
-  short?: string
-  en: string
-  desc: string
-  control: string
-  params: Param[]
-  theory: [string, string, string][]
-  task: string
-  quiz: [string, string[], number, string]
-}
+import type { Lesson, Param } from './types'
 const xyz: Param[] = [
   ['平移 X', -200, 200, 120, 'mm'],
   ['平移 Y', -200, 200, 50, 'mm'],
@@ -62,7 +25,7 @@ const rpy: Param[] = [
   ['偏航角 Yaw', -180, 180, 45, '°'],
 ]
 const joint = (i: number, q: number): Param => ['关节 ' + i, -180, 180, q, '°']
-export const course: Record<Id, Lesson> = {
+export const spatial = {
   rotation: {
     group: 0,
     icon: Axis3D,
@@ -431,7 +394,7 @@ export const course: Record<Id, Lesson> = {
     ],
   },
   grasp: {
-    group: 3,
+    group: 4,
     icon: Grab,
     name: '抓取姿态与质量',
     en: 'Grasp Synthesis & Quality',
@@ -469,7 +432,7 @@ export const course: Record<Id, Lesson> = {
     ],
   },
   constraints: {
-    group: 3,
+    group: 4,
     icon: ShieldCheck,
     name: '遮挡与碰撞约束',
     en: 'Visibility & Reachability',
@@ -507,5 +470,4 @@ export const course: Record<Id, Lesson> = {
       '视线与夹具轨迹是不同线段，夹具还有非零体积。',
     ],
   },
-}
-export const initial = (id: Id) => course[id].params.map((p) => p[3])
+} satisfies Record<string, Lesson>

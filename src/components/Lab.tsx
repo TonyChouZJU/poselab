@@ -1,3 +1,5 @@
+import { isExperiment } from '../experiments'
+import { Experiment } from './Experiment'
 import { useEffect, useRef, useState } from 'react'
 import {
   Activity,
@@ -15,9 +17,9 @@ import {
   Shrink,
   SlidersHorizontal,
 } from 'lucide-react'
-import { course, initial, type Id, type Param } from './course'
-import { makeViewer, views } from './viewer'
-import { pinhole } from './math'
+import { course, initial, type Id, type Param } from '../curriculum'
+import { makeViewer, views } from '../three/viewer'
+import { pinhole } from '../experiments/spatial'
 
 type Values = { id: Id; values: number[] }
 
@@ -128,7 +130,7 @@ function Viewport({
     return () => viewer.current?.close()
   }, [])
   useEffect(() => {
-    viewer.current?.update(id, values, layers[0], layers[1], layers[2], focus)
+    if (!isExperiment(id)) viewer.current?.update(id, values, layers[0], layers[1], layers[2], focus)
   }, [id, values, layers, focus])
   useEffect(() => {
     setView(0)
@@ -370,7 +372,11 @@ export function Lab({ id, values, update }: { update: (v: number[]) => void } & 
   }
   return (
     <div className="lab">
-      <Viewport id={id} values={values} onPick={set} focus={focus} />
+      {isExperiment(id) ? (
+        <Experiment key={id} id={id} values={values} change={set} />
+      ) : (
+        <Viewport id={id} values={values} onPick={set} focus={focus} />
+      )}
       <section className="panel controls">
         <div className="controlHead">
           <h2>

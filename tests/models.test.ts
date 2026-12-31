@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import katex from 'katex'
-import { course, ids, initial } from '../src/course'
+import { course, ids, initial } from '../src/curriculum'
 import {
   deg,
   chain,
@@ -18,7 +18,7 @@ import {
   handEye,
   grasp,
   constraints,
-} from '../src/math'
+} from '../src/experiments/spatial'
 
 function near(a: number, b: number, tol = 1e-8) {
   assert(Math.abs(a - b) < tol, String(a) + ' ≠ ' + b)

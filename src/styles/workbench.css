@@ -1326,9 +1326,18 @@ textarea:focus {
     font-size: 9px;
   }
 }
-.math {min-width:0;}
-.stepTabs button {min-width:0; padding-inline:4px}
-@media (max-width:520px) {
- .learning details {padding-inline:12px}
- .formulas .math {font-size:clamp(10px,3vw,13px)}
+.math {
+  min-width: 0;
+}
+.stepTabs button {
+  min-width: 0;
+  padding-inline: 4px;
+}
+@media (max-width: 520px) {
+  .learning details {
+    padding-inline: 12px;
+  }
+  .formulas .math {
+    font-size: clamp(10px, 3vw, 13px);
+  }
 }
