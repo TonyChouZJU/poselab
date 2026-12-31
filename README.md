@@ -1,8 +1,14 @@
 # Embodied Lab · 具身机器人学习系统
 
-[打开课程](https://tonychouzju.github.io/embodied-lab/) · [8 周学习计划](https://tonychouzju.github.io/embodied-lab/#plan) · [学习资料](https://tonychouzju.github.io/embodied-lab/#resources) · [综合实验](https://tonychouzju.github.io/embodied-lab/#placement)
+[打开课程](https://tonychouzju.github.io/embodied-lab/) · [入门导读](https://tonychouzju.github.io/embodied-lab/#intro) · [数学速查](https://tonychouzju.github.io/embodied-lab/#notation) · [学习资料](https://tonychouzju.github.io/embodied-lab/#resources) · [综合实验](https://tonychouzju.github.io/embodied-lab/#placement)
 
-这套中文课程用 29 个交互实验讲解机器人如何观测、决策、执行与验证结果。先写下预测，改变一个参数，再用公式和曲线解释差异。页面在浏览器内完成计算，支持个人自学和小组复验，无需登录、后端、硬件或 API 密钥。
+这套中文课程用 35 个交互实验讲解机器人如何观测、决策、执行与验证结果。先写下预测，改变一个参数，再用公式和曲线解释差异。页面在浏览器内完成计算，无需登录、后端、硬件或 API 密钥。
+
+## 第一次接触机器人
+
+打开[入门导读](https://tonychouzju.github.io/embodied-lab/#intro)，让夹爪抓传送带上的盒子。相机拍照时盒子在 100 mm 处，输送带每秒移动 800 mm，夹爪再过 80 ms 才落下。比较瞄准原位置和提前瞄准时的误差，再从感知、定位、决策、运动和反馈五个环节进入相关课程。
+
+每节从一个具体问题进入实验，切换 A/B 可载入两组参数。「原理推导」介绍必要的物理假设、符号、单位和中间步骤。「应用案例」解释数值变化并给出可自行思考的问题。「代码解读」提供可下载的 Python 示例、对应输出、页面模型和延伸资料。示例按固定数值复算关键步骤，浏览器滑杆控制的实验使用 TypeScript 实现。
 
 ## 从一个问题开始
 
@@ -12,25 +18,23 @@
 
 ## 8 个模块
 
-| 周次 | 模块与实验入口 | 需要回答的问题 |
+| 编号 | 模块与实验入口 | 需要回答的问题 |
 | --- | --- | --- |
 | 01 | [本体与空间数学](https://tonychouzju.github.io/embodied-lab/#feedback) · 反馈闭环、坐标系与旋转、SO(3) 与 SE(3) | 如何用旋转矩阵、欧拉角、四元数与齐次变换描述同一个物体？ |
 | 02 | [机器人运动学](https://tonychouzju.github.io/embodied-lab/#workspace) · 构型与工作空间、FK、IK、雅可比 | 关节与自由度怎样影响可达性、奇异性和冗余？ |
 | 03 | [视觉与状态估计](https://tonychouzju.github.io/embodied-lab/#camera) · 内外参、手眼标定、RGB-D 点云、6D Pose、滤波、时间同步 | 抓点偏移来自几何、噪声还是延迟？ |
 | 04 | [动力学与控制](https://tonychouzju.github.io/embodied-lab/#dynamics) · 负载、PD 控制、接触力 | 为何换了负载会振荡或滑落？ |
 | 05 | [抓取与运动规划](https://tonychouzju.github.io/embodied-lab/#grasp) · 抓取候选与评分、遮挡和碰撞、A*、轨迹时间缩放 | 如何筛选可执行的姿态，并找到满足速度约束的路径与时间？ |
-| 06 | [数据与策略学习](https://tonychouzju.github.io/embodied-lab/#cloning) · 行为克隆、Q-learning、生成式动作策略 | 从示教学到的动作为什么难以恢复偏差？ |
-| 07 | [世界模型与 VLA](https://tonychouzju.github.io/embodied-lab/#world) · 滚动规划、动作编码、动作块 | 模型误差、动作尺度和推理延迟会怎样影响执行？ |
-| 08 | [具身决策与评测](https://tonychouzju.github.io/embodied-lab/#agent) · Agent 失败恢复、成功率区间与吞吐量、包裹入位 | 如何验证任务真正完成，并定位失败环节？ |
-
-每节有「实时计算」「原理讲解」「随堂练习」「应用与验收」。全员以 L2 独立复算为目标，每个方向至少两人向 L3 故障诊断深入。团队可照学习计划分成操作基础、学习算法、决策与智能三组，每周交付一份能由另一组复验的记录。
+| 06 | [数据与策略学习](https://tonychouzju.github.io/embodied-lab/#gradient) · 梯度下降、行为克隆、分布偏移、Q-learning、生成式动作策略 | 从示教学到的动作为什么难以恢复偏差？ |
+| 07 | [世界模型与 VLA](https://tonychouzju.github.io/embodied-lab/#identify) · 系统辨识、滚动规划、视觉与语言对齐、动作编码、动作块 | 模型误差、动作尺度和推理延迟会怎样影响执行？ |
+| 08 | [具身决策与评测](https://tonychouzju.github.io/embodied-lab/#skills) · 技能选择、Agent 失败恢复、验证阈值、成功率区间与吞吐量、包裹入位 | 如何验证任务真正完成，并定位失败环节？ |
 
 ## 操作与记录
 
 - 左键旋转、右键平移、滚轮缩放。触屏可单指旋转、双指缩放或平移。支持视角复位、全屏、网格和标注开关。
 - 可以拖动滑杆或直接编辑数值。点击曲线图例可切换显示，移动指针或聚焦曲线后按左右键可逐点读数。A* 实验中点击地图可改变墙的位置。
 - 按 `/` 搜索课程，按左右方向键切换课程，按 `N` 写笔记，按 `?` 查看帮助。笔记可以插入当前参数与计算结果，在「我的笔记」中导出 Markdown。
-- 笔记、上次学习位置与完成标记仅保存在当前浏览器的本地存储中。沿用旧版存储键和课程片段，同一浏览器在同源站点可以继续读取。在线版与离线版不自动同步。
+- 笔记保存在当前浏览器的本地存储中，沿用旧版笔记的存储键。在线版与离线版不自动同步。
 
 ## 运行
 
@@ -66,15 +70,15 @@ npm run build:offline
 
 | 路径 | 职责 |
 | --- | --- |
-| `src/app/` | 应用入口、片段路由、搜索、课程总览、学习计划、资料与笔记 |
-| `src/curriculum/` | 课程定义、章节顺序、每周任务、验收目标、参考资源 |
+| `src/app/` | 应用入口、片段路由、搜索、课程总览、导读、资料与笔记 |
+| `src/curriculum/` | 课程定义、章节顺序、问题、符号表、推导、案例、Python 示例与参考资源 |
 | `src/experiments/` | 数值模型、信号与栅格、公式和读数 |
 | `src/three/` | 三维几何、机械臂、场景与相机控制 |
 | `src/components/` | 模块插图、三维视口、图表、参数控件与学习面板 |
 | `src/styles/` | 课程总览、实验工作台与响应式样式 |
 | `tests/` | 数值与课程验证、离线浏览器回归测试 |
 
-增加曲线实验时，在 `src/experiments/` 对应文件中实现 `Run`，在 `src/curriculum/` 中按 `Lesson` 定义同名课程。把标识加入 `index.ts` 的顺序表，在 `path.ts` 与 `resources.ts` 补齐案例、验收和资料。三维课程由 `spatial.ts` 定义，还需在 `three/`、`experiments/readouts.ts` 实现图形与实时读数。保留已发布的课程标识，以维护书签和学习记录。
+增加曲线实验时，在 `src/experiments/` 对应文件中实现 `Run`，在 `src/curriculum/` 中按 `Lesson` 定义同名课程。把标识加入 `index.ts` 的顺序表，在 `guides/` 补齐符号、推导、两组案例参数与 Python 示例，在 `resources.ts` 中登记参考资料。三维课程由 `spatial.ts` 定义，还需在 `three/`、`experiments/readouts.ts` 实现图形与实时读数。保留已发布的课程标识，以维护书签与个人笔记。
 
 ## 验证与发布
 
@@ -83,6 +87,6 @@ npm test
 npm run test:ui
 ```
 
-单元测试覆盖课程完整性、KaTeX、变换约定、运动学、投影与标定、控制、规划、策略学习和验收边界。浏览器测试使用断网的 Playwright 上下文加载单份 HTML，逐节检查公式、练习、矩阵括号、笔记导出与窄屏布局。默认浏览器路径为 `/usr/bin/chromium`，也可设置环境变量 `CHROMIUM_PATH`。
+运行示例与单元测试需要 Python 3.8 或更新版本，无需额外安装 Python 包。单元测试会运行每节的 Python 示例、核对参考输出，并覆盖课程完整性、KaTeX、变换约定、运动学、投影与标定、控制、规划、策略学习和误差边界。浏览器测试使用断网的 Playwright 上下文加载单份 HTML，逐节检查公式、案例切换、思考题、矩阵括号、笔记导出与窄屏布局。默认浏览器路径为 `/usr/bin/chromium`，也可设置环境变量 `CHROMIUM_PATH`。
 
 `main` 保存源码。GitHub Pages 从 `gh-pages` 分支的根目录提供静态站点。更新时在测试通过后运行 `npm run build`，将 `dist/` 的内容同步到发布分支根目录，保留 `.nojekyll`，提交并推送发布分支。只推送 `main` 不会更新网页。

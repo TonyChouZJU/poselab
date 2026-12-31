@@ -192,8 +192,7 @@ nav {
 .welcomeActions,
 .moduleTitle,
 .moduleTitle button,
-.tile h3,
-.meter {
+.tile h3 {
   display: flex;
   align-items: center;
 }
@@ -306,19 +305,6 @@ nav {
   line-height: 1.5;
   color: #9caabd;
 }
-.meter {
-  gap: 14px;
-  color: #98a6ba;
-  font: 12px Jet;
-}
-.meter .rail {
-  flex: 1;
-  height: 3px;
-  margin: 0;
-}
-.meter .rail i {
-  background: var(--accent);
-}
 .overview > p,
 .block p {
   margin: 10px 0;
@@ -337,8 +323,7 @@ nav {
 .block h3:first-child {
   margin-top: 0;
 }
-.quickLinks,
-.weekTabs {
+.quickLinks {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -346,42 +331,20 @@ nav {
 .quickLinks {
   margin: 15px 0 5px;
 }
-.quickLinks a,
-.weekTabs button {
+.quickLinks a {
   background: #1e2836;
   color: #c4cfde;
   padding: 9px 12px;
   border-radius: 6px;
   font-size: 13px;
 }
-.quickLinks a:hover,
-.weekTabs button:hover,
-.weekTabs button[aria-pressed='true'],
-.quickLinks a.passed {
+.quickLinks a:hover {
   background: var(--tint);
   color: var(--cyan);
 }
-.weekTabs {
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 22px;
-}
-.weekTabs button {
-  flex: 1;
-  white-space: nowrap;
-}
-.teams {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-}
-.teams h3,
 .practice b,
 .references a:first-child {
   color: var(--cyan);
-}
-.teams .block {
-  margin-top: 6px;
 }
 .practice b {
   display: inline-block;
@@ -536,9 +499,6 @@ nav {
   .tile p {
     font-size: 13px;
   }
-  .teams .block {
-    padding: 15px;
-  }
   .welcome h1 {
     font-size: 28px;
   }
@@ -564,9 +524,6 @@ nav {
   }
   .welcome h1 {
     font-size: 26px;
-  }
-  .teams {
-    grid-template-columns: 1fr;
   }
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -620,14 +577,6 @@ nav {
   .block {
     padding: 16px;
   }
-  .weekTabs {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 5px;
-  }
-  .weekTabs button {
-    padding: 8px 3px;
-  }
 }
 @media (max-width: 600px) {
   .banner {
@@ -678,9 +627,6 @@ nav {
   }
   .tile {
     padding: 0 11px 12px;
-  }
-  .meter {
-    font-size: 11px;
   }
   .moduleTitle {
     margin: 21px 0 12px;

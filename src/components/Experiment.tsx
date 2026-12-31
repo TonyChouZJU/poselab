@@ -104,6 +104,12 @@ export function Experiment({
   const indices: Partial<Record<ExperimentId, number>> = {
     timing: values[1] / 2,
     contact: values[2],
+    attention: values[0],
+    skills: values[0],
+    threshold: values[0],
+    gradient: 20,
+    shift: n - 1,
+    identify: 20,
     placement: values[2],
     evaluation: values[0] - 1,
   }

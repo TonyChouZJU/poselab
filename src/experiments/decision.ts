@@ -65,7 +65,7 @@ export const decision = {
     const raw = steps(101, (i) => bias + (speed * i) / 1000)
     const error = raw[lag] - correction
     return result(
-      '偏心抓取与落点验收',
+      '偏心抓取与落点误差',
       '系统延迟 (ms)',
       '中心偏差 (mm)',
       1,

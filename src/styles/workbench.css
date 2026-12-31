@@ -193,43 +193,6 @@ nav {
   background: var(--cyan);
   border-radius: 3px;
 }
-.chapter a .passed {
-  margin-left: auto;
-  color: var(--cyan);
-}
-.progress {
-  flex: none;
-  border-top: 1px solid var(--line);
-  padding: 22px 24px 27px;
-  color: var(--soft);
-  font-size: 13px;
-}
-.progress > div:first-child {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.progress span {
-  margin-left: auto;
-  font: 12px Jet;
-  color: var(--quiet);
-}
-.progress strong {
-  color: var(--cyan);
-  font-weight: 500;
-}
-.rail {
-  height: 4px;
-  background: #28303d;
-  border-radius: 3px;
-  margin-top: 13px;
-  overflow: hidden;
-}
-.rail i {
-  height: 100%;
-  display: block;
-  background: var(--cyan);
-}
 .page {
   flex: 1;
   min-width: 0;
@@ -330,8 +293,7 @@ p {
   flex: none;
 }
 .primary,
-.outline,
-.done {
+.outline {
   height: 37px;
   border-radius: 7px;
   font-size: 14px;
@@ -356,10 +318,7 @@ p {
   background: #202b39;
   border-color: #475875;
 }
-.done {
-  background: var(--tint);
-  color: var(--cyan);
-}
+
 .primary svg,
 .outline svg {
   height: 16px;
@@ -943,10 +902,6 @@ textarea:focus {
   nav {
     padding-top: 18px;
   }
-  .progress {
-    padding-top: 18px;
-    padding-bottom: 21px;
-  }
 }
 @media (max-height: 800px) {
   :root {
@@ -1014,8 +969,7 @@ textarea:focus {
     gap: 12px;
   }
   .primary,
-  .outline,
-  .done {
+  .outline {
     font-size: 13px;
     padding: 0 12px;
   }

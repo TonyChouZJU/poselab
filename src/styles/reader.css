@@ -1,0 +1,643 @@
+/* Reading sections share the experiment's scroll container. */
+.intro {
+  padding-bottom: 10px;
+}
+.intro p {
+  color: #becbdb;
+  max-width: 62em;
+  font-size: 15px;
+}
+.lessonBody [data-chapter] {
+  scroll-margin-top: 74px;
+}
+.tabs.inPage {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  padding: 0;
+  margin-bottom: 18px;
+  background: var(--bg);
+  gap: clamp(14px, 2.4vw, 40px);
+  height: 49px;
+}
+.inPage button {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.inPage button svg {
+  width: 16px;
+}
+.switches,
+.caseInfo,
+.resultHead,
+.glossaryBox > a,
+.sources a,
+.codeBox > div,
+.codeBox a {
+  display: flex;
+  align-items: center;
+}
+.switches {
+  gap: 8px;
+  margin-left: auto;
+  font-size: 13px;
+  color: #aab9cb;
+}
+.switches button {
+  background: #17212e;
+  width: 29px;
+  height: 27px;
+  border: 1px solid #303e51;
+  border-radius: 6px;
+  font: 13px Jet;
+}
+.switches button[aria-pressed='true'],
+.switches button:hover {
+  color: var(--cyan);
+  border-color: #3991a6;
+  background: #13303b;
+}
+.caseInfo,
+.samples {
+  padding: 14px 18px;
+  background: #10202c;
+  border-radius: 9px;
+  gap: 16px;
+  margin-top: 14px;
+}
+.caseInfo b {
+  white-space: nowrap;
+  color: var(--cyan);
+  font-weight: 560;
+}
+.caseInfo p {
+  color: #c4d5e3;
+}
+.samples > div {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+.samples span {
+  font: 15px Jet;
+  text-align: center;
+  padding: 8px 3px;
+  background: #162938;
+  border-radius: 6px;
+  color: #64e0b5;
+}
+.samples span.risk {
+  color: #ffb569;
+}
+.samples small {
+  display: block;
+  color: #cad6e2;
+  margin-top: 6px;
+  font:
+    12px Inter,
+    sans-serif;
+}
+.resultHead {
+  border-bottom: 1px solid var(--line);
+  justify-content: space-between;
+  padding: 14px 24px;
+}
+.resultHead h2 {
+  font-size: 15px;
+}
+.resultHead button {
+  color: var(--cyan);
+  font-size: 13px;
+}
+.walkthrough {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(270px, 26vw, 385px);
+  gap: 18px;
+  align-items: start;
+}
+.walkthrough,
+.scenario,
+.source {
+  margin-top: 20px;
+}
+.reader,
+.glossaryBox {
+  padding: clamp(18px, 2.1vw, 33px);
+}
+.reader h2,
+.glossaryBox h2 {
+  font-size: 19px;
+  letter-spacing: 0.35px;
+}
+.reader h3 {
+  font-size: 16px;
+}
+.reader p {
+  font-size: 15px;
+  line-height: 1.95;
+  color: #c4cfdf;
+}
+.reader p,
+.reader h3,
+.glossaryBox dd {
+  overflow-wrap: anywhere;
+}
+.step {
+  padding: 24px 0 3px;
+}
+.step + .step,
+.think {
+  border-top: 1px solid var(--line);
+}
+.step h3 span {
+  font: 13px Jet;
+  color: var(--cyan);
+  margin-right: 1px;
+}
+.step .math {
+  border: 1px solid #222d3b;
+  background: #0d141e;
+  padding: 15px 12px;
+  color: #e4f2ff;
+  font-size: 15px;
+}
+.step:last-child .math:last-child {
+  margin-bottom: 0;
+}
+.glossaryBox {
+  position: sticky;
+  top: 68px;
+  max-height: calc(100dvh - var(--bar) - 84px);
+  overflow: auto;
+  padding: 21px;
+}
+.glossaryBox h2 {
+  font-size: 16px;
+}
+.glossaryBox > a,
+.glossary h2 {
+  color: var(--cyan);
+  justify-content: flex-start;
+}
+.dictionary {
+  margin: 10px 0;
+}
+.dictionary > div {
+  border-top: 1px solid var(--line);
+  padding: 11px 0;
+}
+.dictionary dt {
+  max-width: 100%;
+  min-width: 0;
+}
+.dictionary dt .math {
+  width: fit-content;
+  font-size: 14px;
+  color: #72ddf7;
+  line-height: 1.2;
+}
+.dictionary dd {
+  margin: 0;
+  line-height: 1.85;
+  color: #bac9db;
+  font-size: 14px;
+}
+.glossary .dictionary > div {
+  display: grid;
+  grid-template-columns: minmax(220px, 30%) 1fr;
+  gap: 18px;
+  align-items: center;
+}
+.glossary .dictionary dd {
+  font-size: 15px;
+}
+.glossary label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  background: #101824;
+  border: 1px solid #334055;
+  border-radius: 9px;
+  margin: 18px 0;
+  color: #aec0d5;
+}
+.glossary input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+}
+.glossary label:focus-within {
+  border-color: var(--cyan);
+}
+.variants {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 18px 0 25px;
+}
+.variants > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 19px;
+  background: #101d29;
+  border: 1px solid #233a4b;
+  border-radius: 10px;
+}
+.variants > div + div {
+  background: #1a1b2c;
+  border-color: #32334c;
+}
+.variants h3,
+.think p {
+  color: var(--cyan);
+}
+.variants > div + div h3 {
+  color: #b6adff;
+}
+.variants button {
+  margin-top: auto;
+}
+.think {
+  padding-top: 22px;
+}
+.option {
+  text-align: left;
+  line-height: 1.6;
+}
+.source .footnote {
+  font-size: 13px;
+  color: #a5b6c9;
+}
+.codeBox {
+  border: 1px solid #2a3545;
+  overflow: hidden;
+  border-radius: 9px;
+}
+.codeBox > div {
+  background: #192333;
+  padding: 10px 17px;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #c8d6e7;
+}
+.codeBox a,
+.sources b {
+  color: var(--cyan);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.codeBox pre {
+  overflow: auto;
+  margin: 0;
+  padding: 18px;
+  background: #0c121b;
+  color: #d2def6;
+}
+.codeBox .output {
+  color: #7ce5bf;
+}
+.reader code,
+.codeBox b {
+  font:
+    14px/1.8 Jet,
+    monospace;
+}
+.sources {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 18px;
+  margin-top: 12px;
+}
+.sources a {
+  justify-content: flex-start;
+  font-size: 14px;
+  line-height: 1.65;
+  border-top: 1px solid var(--line);
+  padding: 10px 0 3px;
+  color: #c8d4e6;
+}
+.sources a:hover {
+  color: var(--cyan);
+}
+.sources svg {
+  flex: none;
+}
+.sources b {
+  margin-right: 6px;
+  font-size: 13px;
+}
+.tile p {
+  margin: 7px 0 0;
+}
+@media (max-width: 1090px) {
+  .switches svg {
+    display: none;
+  }
+  .tabs.inPage {
+    gap: 17px;
+  }
+  .inPage button {
+    font-size: 13px;
+  }
+  .step .math {
+    font-size: 14px;
+  }
+  .intro p {
+    font-size: 14px;
+  }
+  .glossaryBox {
+    padding: 17px;
+  }
+}
+@media (max-width: 810px) {
+  .switches {
+    font-size: 0;
+    gap: 5px;
+  }
+  .switches button {
+    font-size: 12px;
+  }
+  .sources {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .walkthrough,
+  .glossary .dictionary > div {
+    display: block;
+  }
+  .glossaryBox {
+    position: static;
+    max-height: none;
+    margin-bottom: 14px;
+  }
+  .walkthrough {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 0;
+  }
+  .variants {
+    grid-template-columns: 1fr;
+  }
+  .tabs.inPage {
+    height: 43px;
+    gap: 8px;
+    margin-bottom: 14px;
+    justify-content: space-between;
+  }
+  .inPage button svg {
+    display: none;
+  }
+  .resultHead {
+    padding: 12px 15px;
+  }
+  .samples > div {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .caseInfo {
+    display: block;
+    padding: 13px;
+  }
+  .caseInfo p {
+    margin-top: 5px;
+  }
+  .reader,
+  .glossaryBox {
+    padding: 16px;
+  }
+  .reader p,
+  .glossary .dictionary dd {
+    font-size: 14px;
+  }
+  .reader h2 {
+    font-size: 17px;
+  }
+  .reader code,
+  .codeBox b {
+    font-size: 12px;
+  }
+  .step .math {
+    padding: 12px 8px;
+    font-size: 13px;
+  }
+  .intro p {
+    font-size: 13px;
+  }
+  .meta span:last-child {
+    display: flex;
+  }
+  .meta {
+    gap: 8px;
+  }
+  .meta span + span {
+    padding-left: 8px;
+  }
+  .switches button {
+    width: 24px;
+    height: 25px;
+  }
+  .glossary input {
+    font-size: 13px;
+  }
+}
+@media (max-width: 370px) {
+  .tabs.inPage {
+    gap: 3px;
+  }
+  .inPage button {
+    font-size: 12px;
+  }
+  .switches button {
+    width: 21px;
+  }
+  .switches {
+    gap: 3px;
+  }
+}
+
+.tabs.inPage {
+  z-index: 3;
+}
+.lessonBody [data-chapter] {
+  scroll-margin-top: 65px;
+}
+.codeBox pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.primerView {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(275px, 28vw, 390px);
+  gap: 24px;
+  margin-top: 22px;
+  align-items: center;
+  padding: 24px;
+  background: linear-gradient(115deg, #101e2d, #121720);
+}
+.primerView h2 small {
+  font-size: 12px;
+  font-weight: 400;
+  color: #93abc2;
+}
+.primerView svg {
+  display: block;
+  width: 100%;
+  font: 16px Jet;
+}
+.drawingKey,
+.aim,
+.phases {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.drawingKey {
+  justify-content: center;
+  color: #bfcde1;
+  font-size: 13px;
+  gap: 20px;
+}
+.drawingKey span:before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border: 1px dashed #ced8e4;
+  margin-right: 7px;
+}
+.drawingKey span:nth-child(2):before,
+.drawingKey span:last-child:before {
+  background: #52e5fa;
+  border: none;
+}
+.drawingKey span:last-child:before {
+  background: #ffb569;
+}
+.tune {
+  border-left: 1px solid var(--line);
+  padding-left: 24px;
+}
+.tune label {
+  display: block;
+  color: #c4d2e6;
+}
+.tune label b {
+  float: right;
+  font: 14px Jet;
+  color: var(--cyan);
+}
+.tune input[type='range'] {
+  display: block;
+  width: 100%;
+  margin: 14px 0 26px;
+  background: #40526a;
+  accent-color: var(--cyan);
+}
+.aim,
+.phases {
+  gap: 6px;
+}
+.aim button,
+.phases button {
+  background: #1e2938;
+  height: 38px;
+  border-radius: 6px;
+  color: #b5c5d9;
+  flex: 1;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.aim button[aria-pressed='true'],
+.phases button[aria-pressed='true'] {
+  background: #14343e;
+  color: var(--cyan);
+}
+.aim button:hover,
+.phases button:hover {
+  background: #233b48;
+}
+.offset {
+  margin: 18px 0 3px;
+  color: #ffba70;
+  font-size: 17px;
+}
+.offset.ok {
+  color: #6ce0ac;
+}
+.tune p {
+  font-size: 13px;
+}
+.phases {
+  margin-bottom: 26px;
+}
+.loop {
+  margin-top: 14px;
+}
+.loop .math {
+  padding: 14px;
+}
+@media (max-width: 900px) {
+  .primerView {
+    grid-template-columns: 1fr;
+    gap: 25px;
+    padding: 17px;
+  }
+  .tune {
+    border-left: none;
+    padding: 20px 0 0;
+    border-top: 1px solid var(--line);
+  }
+  .primerView svg {
+    max-height: 220px;
+  }
+  .phases button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 600px) {
+  .phases button {
+    flex-direction: column;
+    gap: 5px;
+    height: 56px;
+  }
+  .primerView svg {
+    font-size: 21px;
+  }
+  .drawingKey {
+    font-size: 12px;
+    gap: 10px;
+  }
+  .drawingKey span:before {
+    margin-right: 4px;
+  }
+  .primer h1 {
+    font-size: 22px;
+  }
+  .lessonBody [data-chapter] {
+    scroll-margin-top: 57px;
+  }
+}
+
+.context {
+  margin-bottom: 22px;
+}
+.math.wide {
+  background-image: linear-gradient(90deg, transparent 94%, #2fa5cc18);
+}
+.math.wide::after {
+  content: '↔  横向滑动';
+  position: sticky;
+  left: 0;
+  display: block;
+  text-align: right;
+  color: #839ab4;
+  font-size: 11px;
+  line-height: 1.5;
+  margin-top: 6px;
+}

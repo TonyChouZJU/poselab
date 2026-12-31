@@ -2,7 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import katex from 'katex'
 import { course, ids, initial, modules } from '../src/curriculum'
-import { goals, weeks, outlines } from '../src/curriculum/path'
+import { outlines } from '../src/curriculum/path'
+import { guides } from '../src/curriculum/guides'
+import { execFileSync } from 'node:child_process'
 import { resources } from '../src/curriculum/resources'
 import { experiments, isExperiment } from '../src/experiments'
 import { wilson } from '../src/experiments/decision'
@@ -11,9 +13,9 @@ import { forward, rows } from '../src/experiments/spatial'
 import { search } from '../src/experiments/planning'
 import { train } from '../src/experiments/learning'
 
-test('Every lesson belongs to one week and has a case, assessment and sources', () => {
-  assert.equal(modules.length, weeks.length)
-  assert.equal(outlines.length, weeks.length)
+test('Every lesson has worked examples, symbols, derivations and sources', () => {
+  assert.equal(modules.length, 8)
+  assert.equal(outlines.length, modules.length)
   assert.deepEqual(
     modules.flatMap((m) => m.ids),
     ids,
@@ -21,7 +23,24 @@ test('Every lesson belongs to one week and has a case, assessment and sources', 
   assert.deepEqual([...new Set(ids)].sort(), Object.keys(course).sort())
   for (const id of ids) {
     assert.equal(course[id].theory.length, 3)
-    assert.equal(goals[id].filter(Boolean).length, 3)
+
+    const g = guides[id]
+    assert.equal(g.steps.length, course[id].theory.length)
+    assert(g.symbols.length >= 4)
+    for (const s of [...g.steps.map((step) => step[1]), ...g.symbols.map((sym) => sym[0])]) {
+      katex.renderToString(s, { throwOnError: true, strict: 'error' })
+    }
+    assert.notDeepEqual(g.cases[0].values, g.cases[1].values)
+    for (const { values } of g.cases) {
+      assert.equal(values.length, course[id].params.length)
+      course[id].params.forEach(([, min, max, , , step = 1], i) => {
+        assert(values[i] >= min && values[i] <= max, id)
+        const x = (values[i] - min) / step
+        assert(Math.abs(Math.round(x) - x) < 1e-5, id + ' ' + values[i])
+      })
+      const { formula, live } = calculate(id, values)
+      assert(!/undefined|NaN|Infinity/.test(formula + live), id)
+    }
     assert.equal(resources(id).length, 2)
     for (const [title, url] of resources(id)) assert(title && new URL(url).protocol === 'https:')
   }
@@ -123,4 +142,28 @@ test('All spatial formulas and both transform chains for J1–J6 render with pai
       }
     }
   }
+})
+
+test('Python examples reproduce the printed outputs', () => {
+  for (const id of ids) {
+    const g = guides[id]
+    assert.equal(
+      execFileSync('python3', ['-I', '-c', g.python], { encoding: 'utf8', timeout: 3000 }).trim(),
+      g.output,
+      id,
+    )
+  }
+})
+test('Model identification, gradient limits, attention, shift, affordances and thresholds', () => {
+  const e = experiments
+  assert.equal(e.gradient([1, 0, 40]).chart.series[0][1][1], 0.5)
+  assert.equal(e.gradient([2, 0, 40]).chart.series[0][1][20], 0)
+  const [b, c] = e.shift([0.05, 0, 40]).chart.series
+  assert(b[1].every((y, i) => Math.abs(y - c[1][i]) < 1e-9))
+  assert.equal(e.identify([0.9, 0, 10]).data[0][1], '0.9')
+  assert.equal(e.attention([50, 0.2, 200]).data[2][1], '0')
+  assert.equal(e.skills([80, 0.1, 0.9]).label, '首选先清障')
+  assert.equal(e.skills([80, 0.8, 0.9]).label, '首选直接抓取')
+  assert.equal(e.threshold([50, 10, 2]).data[2][1], 14)
+  assert.equal(e.threshold([70, 10, 2]).data[2][1], 6)
 })

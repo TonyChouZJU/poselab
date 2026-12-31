@@ -304,7 +304,12 @@ function Slider({
     </div>
   )
 }
-export function Lab({ id, values, update }: { update: (v: number[]) => void } & Values) {
+export function Lab({
+  id,
+  values,
+  update,
+  revision,
+}: { revision: number; update: (v: number[]) => void } & Values) {
   const lesson = course[id]
   const [focus, highlight] = useState(-1)
   const [playing, play] = useState(false)
@@ -314,7 +319,7 @@ export function Lab({ id, values, update }: { update: (v: number[]) => void } & 
   useEffect(() => {
     play(false)
     highlight(-1)
-  }, [id])
+  }, [id, revision])
   useEffect(() => {
     if (!playing) return
     const start = performance.now(),

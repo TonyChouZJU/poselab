@@ -1,21 +1,18 @@
 import { useState, useRef, useEffect } from 'react'
 import {
   Download,
-  CalendarDays,
+  BookKey,
   ArrowRight,
   ChevronRight,
-  Check,
   Layers,
   FlaskConical,
   BookOpen,
-  Users,
-  BookMarked,
   NotebookPen,
 } from 'lucide-react'
 import { Blueprint, accents } from '../components/Blueprint'
 import { makeViewer, coverPose } from '../three/viewer'
 import { ids, modules, course, type Id } from '../curriculum'
-import { outlines, weeks, teams } from '../curriculum/path'
+import { outlines } from '../curriculum/path'
 import { resources } from '../curriculum/resources'
 
 function ArmCover() {
@@ -38,10 +35,7 @@ function ArmCover() {
     </div>
   )
 }
-type Progress = { completed: Id[]; last?: Id }
-export function Home({ completed, last }: Progress) {
-  const resume =
-    last && !completed.includes(last) ? last : (ids.find((k) => !completed.includes(k)) ?? ids[0])
+export function Home() {
   const [list, setList] = useState(false)
   return (
     <div className="home">
@@ -60,18 +54,15 @@ export function Home({ completed, last }: Progress) {
             <span>
               <FlaskConical /> {ids.length} 个交互实验
             </span>
-            <span>
-              <CalendarDays />8 周学习计划
-            </span>
           </div>
           <div className="welcomeActions">
-            <a href={'#' + resume} className="primary">
-              {last || completed.length ? '继续学习' : '开始学习'}
+            <a href="#intro" className="primary">
+              入门导读
               <ArrowRight />
             </a>
-            <a href="#plan" className="outline">
-              <CalendarDays />
-              学习计划
+            <a href="#notation" className="outline">
+              <BookKey />
+              数学速查
             </a>
           </div>
         </div>
@@ -86,13 +77,11 @@ export function Home({ completed, last }: Progress) {
       {!list ? (
         <section className="cards">
           {modules.map(({ title, ids }, i) => {
-            const done = ids.filter((k) => completed.includes(k)).length
-            const focus = ids.find((k) => !completed.includes(k)) ?? ids[0]
             return (
               <a
                 className="panel tile"
                 key={title}
-                href={'#' + focus}
+                href={'#' + ids[0]}
                 style={{ '--accent': accents[i] } as React.CSSProperties}
               >
                 <div className="illustration">
@@ -104,12 +93,6 @@ export function Home({ completed, last }: Progress) {
                   <ChevronRight size={17} />
                 </h3>
                 <p>{outlines[i]}</p>
-                <div className="meter">
-                  <div className="rail">
-                    <i style={{ width: (100 * done) / ids.length + '%' }} />
-                  </div>
-                  {done} / {ids.length} 节
-                </div>
               </a>
             )
           })}
@@ -120,91 +103,22 @@ export function Home({ completed, last }: Progress) {
             <h3>
               0{i + 1}　{title}
             </h3>
-            <Links lessons={ids} completed={completed} />
+            <Links lessons={ids} />
           </section>
         ))
       )}
     </div>
   )
 }
-function Links({ lessons, completed }: { lessons: Id[]; completed: Id[] }) {
+function Links({ lessons }: { lessons: Id[] }) {
   return (
     <div className="quickLinks">
       {lessons.map((id) => (
-        <a key={id} href={'#' + id} className={completed.includes(id) ? 'passed' : ''}>
-          {completed.includes(id) && <Check size={14} />}
+        <a key={id} href={'#' + id}>
           {course[id].short ?? course[id].name}
           <ChevronRight size={13} />
         </a>
       ))}
-    </div>
-  )
-}
-export function Plan({ completed }: Progress) {
-  const [idx, select] = useState(
-    Math.max(
-      0,
-      modules.findIndex((m) => m.ids.some((k) => !completed.includes(k))),
-    ),
-  )
-  const [topic, owner, review, task, output] = weeks[idx]
-  return (
-    <div className="overview">
-      <h1>8 周学习计划</h1>
-      <p>建议每周投入 5–8 小时。先预测，再结对实验，最后交给另一组复验。</p>
-      <section className="panel block">
-        <div className="weekTabs">
-          {weeks.map((w, i) => (
-            <button key={w[0]} aria-pressed={idx === i} onClick={() => select(i)}>
-              第 {i + 1} 周
-            </button>
-          ))}
-        </div>
-        <h2>
-          <CalendarDays />
-          {topic}
-        </h2>
-        <p>
-          主讲　{owner}　 /　复验　{review}
-        </p>
-        <Links lessons={modules[idx].ids} completed={completed} />
-        <h3>结对实践</h3>
-        <p>{task}</p>
-        <h3>本周交付</h3>
-        <p>{output}</p>
-      </section>
-      <h2>
-        <Users />
-        团队分工
-      </h2>
-      <p>
-        7 人按 3 + 2 + 2 分组，8 人按 3 + 3 + 2 分组。组内双人轮换实现与复核，强化学习由 B、C
-        两组共同研究。
-      </p>
-      <div className="teams">
-        {teams.map(([g, name, n, a, b]) => (
-          <section key={g} className="panel block">
-            <h3>
-              {g} 组 · {name}
-            </h3>
-            <p>{n}</p>
-            <p>
-              {a}
-              <br />
-              {b}
-            </p>
-          </section>
-        ))}
-      </div>
-      <h2>
-        <BookMarked />
-        能力验收
-      </h2>
-      <p>
-        L1　能解释输入、输出与假设。　L2　全员可独立复算并预测参数影响。
-        <br />
-        L3　每个方向至少两人能诊断陌生故障，由他人复验。　L4　结合项目开展独立研究。
-      </p>
     </div>
   )
 }

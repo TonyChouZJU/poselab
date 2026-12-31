@@ -1,3 +1,4 @@
+import { bridges } from './bridges'
 import { spatial } from './spatial'
 import { physics } from './physics'
 import { policies } from './learning'
@@ -7,7 +8,13 @@ import type { ExperimentId } from '../experiments'
 export type { Param, Lesson } from './types'
 export type SpatialId = keyof typeof spatial
 export type Id = SpatialId | ExperimentId
-export const course: Record<Id, Lesson> = { ...spatial, ...physics, ...policies, ...decision }
+export const course: Record<Id, Lesson> = {
+  ...spatial,
+  ...physics,
+  ...policies,
+  ...decision,
+  ...bridges,
+}
 export const chapters = [
   '本体与空间数学',
   '机器人运动学',
@@ -39,13 +46,19 @@ export const ids: Id[] = [
   'constraints',
   'astar',
   'trajectory',
+  'gradient',
   'cloning',
+  'shift',
   'reinforcement',
   'diffusion',
+  'identify',
   'world',
+  'attention',
   'vla',
   'chunks',
+  'skills',
   'agent',
+  'threshold',
   'evaluation',
   'placement',
 ]

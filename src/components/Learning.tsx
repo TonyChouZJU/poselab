@@ -1,32 +1,31 @@
-import { goals } from '../curriculum/path'
-import { resources } from '../curriculum/resources'
-import { useState } from 'react'
-import katex from 'katex'
-import 'katex/dist/katex.min.css'
+import { resources, upstream } from '../curriculum/resources'
+import { context } from '../curriculum/guides/context'
+import { guides } from '../curriculum/guides'
+import { course, type Id } from '../curriculum'
+import { useState, useRef, useEffect, memo, useCallback } from 'react'
 import {
-  ExternalLink,
-  Target,
   BookOpen,
-  Sigma,
-  ClipboardCheck,
-  Lightbulb,
   Check,
   ChevronDown,
+  Code2,
+  Download,
+  ExternalLink,
+  FlaskConical,
+  Lightbulb,
+  Sigma,
+  ArrowUpRight,
+  Play,
+  BookKey,
+  MousePointer2,
 } from 'lucide-react'
-import { course, type Id } from '../curriculum'
+import { Lab } from './Lab'
+import { MathBlock, Dictionary } from './Notation'
+import { bridges, observations } from '../experiments/bridges'
+import { physics } from '../experiments/physics'
+import { decision } from '../experiments/decision'
+import { learning } from '../experiments/learning'
 import { rows, forward, pinhole, handEye } from '../experiments/spatial'
 import { matrix, calculate } from '../experiments/readouts'
-function MathBlock({ s }: { s: string }) {
-  return (
-    <div
-      className="math"
-      dangerouslySetInnerHTML={{
-        __html: katex.renderToString(s, { displayMode: true, strict: 'ignore', throwOnError: true }),
-      }}
-    />
-  )
-}
-
 function Results({ id, values }: { id: Id; values: number[] }) {
   const { title, formula, live, label, data } = calculate(id, values)
   const [step, pick] = useState(0)
@@ -102,107 +101,282 @@ function Results({ id, values }: { id: Id; values: number[] }) {
   )
 }
 
-export function Learning({
-  id,
-  values,
-  done,
-  toggle,
-}: {
-  id: Id
-  values: number[]
-  done: boolean
-  toggle: () => void
-}) {
-  const [tab, show] = useState(0)
-  const [answer, setAnswer] = useState(-1)
-  const lesson = course[id],
-    [question, options, key, explanation] = lesson.quiz
+function experimentUrl(id: Id) {
+  const file =
+    id in bridges
+      ? 'bridges'
+      : id in decision
+        ? 'decision'
+        : id in physics
+          ? 'physics'
+          : id in learning
+            ? 'learning'
+            : id === 'astar'
+              ? 'planning'
+              : id === 'pose'
+                ? 'readouts'
+                : 'spatial'
+  return 'https://github.com/TonyChouZJU/embodied-lab/blob/main/src/experiments/' + file + '.ts'
+}
+function Source({ id }: { id: Id }) {
+  const g = guides[id]
+  const src = upstream[id]
+  const links = [...(src ? [src] : []), ...resources(id).filter((row) => row[1] !== src?.[1])]
   return (
-    <section className="panel learning">
-      <div className="tabs">
-        {[Sigma, BookOpen, ClipboardCheck, Target].map((Icon, i) => (
-          <button key={i} className={tab === i ? 'selected' : ''} onClick={() => show(i)}>
-            <Icon />
-            {['实时计算', '原理讲解', '随堂练习', '应用与验收'][i]}
-          </button>
-        ))}
-        {tab === 0 && (
-          <span className="sync">
-            <i />
-            实时更新
-          </span>
-        )}
-      </div>
-      {tab === 0 ? (
-        <Results {...{ id, values }} />
-      ) : tab === 3 ? (
-        <div className="article practice">
-          <h3>现场问题</h3>
-          <p>{goals[id][0]}</p>
-          <h3>验收任务</h3>
-          <p>
-            <b>L2 全员实践</b>
-            {goals[id][1]}
-          </p>
-          <p>
-            <b>L3 主责应用</b>
-            {goals[id][2]}
-          </p>
-          <h3>延伸阅读</h3>
-          {resources(id).map(([name, href], i) => (
-            <a key={href} target="_blank" rel="noopener noreferrer" href={href}>
-              <b>{i ? '选读' : '先读'}</b>
-              {name}
-              <ExternalLink size={14} />
-            </a>
-          ))}
+    <section className="panel article reader source" data-chapter="3">
+      <h2>
+        <Code2 />
+        代码解读
+      </h2>
+      <p>{g.read}</p>
+      <div className="codeBox">
+        <div>
+          <b>Python 3 · {id}.py</b>
+          <a
+            download={id + '.py'}
+            href={
+              'data:text/x-python;charset=utf-8,' +
+              encodeURIComponent('# ' + g.title + '\n' + g.python + '\n')
+            }
+          >
+            <Download size={15} />
+            下载示例
+          </a>
         </div>
-      ) : tab === 1 ? (
-        <div className="article">
-          {lesson.theory.map(([title, body, s], i) => (
-            <div key={title}>
+        <pre>
+          <code>{g.python}</code>
+        </pre>
+        <div>运行结果</div>
+        <pre className="output">{g.output}</pre>
+      </div>
+      <p className="footnote">
+        示例按案例中的固定数值复算关键步骤，仅用 Python 标准库。下载后在终端运行{' '}
+        <code>python3 {id}.py</code>。
+      </p>
+      <h3>对照源码与资料</h3>
+      <div className="sources">
+        <a href={experimentUrl(id)} target="_blank" rel="noopener noreferrer">
+          <b>本页实现</b>Embodied Lab · {id}
+          <ExternalLink size={14} />
+        </a>
+        {links.map(([name, href], i) => (
+          <a key={href} href={href} target="_blank" rel="noopener noreferrer">
+            <b>{src && i === 0 ? '相关项目' : '延伸阅读'}</b>
+            {name}
+            <ExternalLink size={14} />
+          </a>
+        ))}
+      </div>
+    </section>
+  )
+}
+const Explanation = memo(function Explanation({ id, apply }: { id: Id; apply: (i: number) => void }) {
+  const lesson = course[id],
+    g = guides[id]
+  const related = context[id]
+  const [question, options, key, explanation] = lesson.quiz
+  const [answer, choose] = useState(-1)
+  return (
+    <>
+      <div className="walkthrough" data-chapter="1">
+        <div className="panel article reader derivation">
+          <h2>
+            <Sigma />
+            原理与推导
+          </h2>
+          {lesson.theory.map(([name, body, s], i) => (
+            <section className="step" key={name}>
               <h3>
-                {i + 1}. {title}
+                <span>0{i + 1}</span>
+                {name}
               </h3>
               <p>{body}</p>
               <MathBlock s={s} />
+              <p>{g.steps[i][0]}</p>
+              <MathBlock s={g.steps[i][1]} />
+            </section>
+          ))}
+        </div>
+        <div className="panel glossaryBox">
+          <h2>
+            <BookKey />
+            本节符号
+          </h2>
+          <Dictionary symbols={g.symbols} />
+          <a href="#notation">
+            数学速查 <ArrowUpRight size={16} />
+          </a>
+        </div>
+      </div>
+      <section className="panel article reader scenario" data-chapter="2">
+        <h2>
+          <Lightbulb />
+          {g.title}
+        </h2>
+        <p>{lesson.task}</p>
+        <div className="variants">
+          {g.cases.map((c, i) => (
+            <div key={i}>
+              <h3>实验 {'AB'[i]}</h3>
+              <p>{c.text}</p>
+              <button className="outline" onClick={() => apply(i)}>
+                <Play size={13} />
+                载入实验 {'AB'[i]}
+              </button>
             </div>
           ))}
-          <button className="outline" onClick={() => show(2)}>
-            进入随堂练习
-          </button>
         </div>
-      ) : (
-        <div className="article">
-          <div className="task">
-            <Lightbulb size={18} />
-            {lesson.task}
-          </div>
-          <h3>{question}</h3>
+        {related && (
+          <section className="context">
+            <h3>{related[0]}</h3>
+            <p>{related[1]}</p>
+            <div className="quickLinks">
+              {[related[2], related[3]].map((i) => (
+                <a key={i} href={'#' + i}>
+                  {course[i].name}
+                  <ArrowUpRight size={15} />
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+        <div className="think">
+          <h3>想一想　{question}</h3>
           {options.map((option, i) => (
             <button
-              className={'option ' + (answer === i ? (i === key ? 'correct' : 'incorrect') : '')}
-              onClick={() => setAnswer(i)}
               key={i}
+              onClick={() => choose(i)}
+              className={'option ' + (answer === i ? (answer === key ? 'correct' : 'incorrect') : '')}
             >
               <b>{'ABC'[i]}</b>
               {option}
-              {answer === i && i === key && <Check size={17} />}
+              {answer === i && answer === key && <Check size={17} />}
             </button>
           ))}
           {answer >= 0 && (
-            <p>
-              {answer === key ? '回答正确。' : '再想一想。'}
+            <p role="status">
+              {answer === key ? '对。' : '再想一想。'}
               {explanation}
             </p>
           )}
-          {answer === key && !done && (
-            <button className="primary" onClick={toggle}>
-              标记本节完成
-            </button>
-          )}
         </div>
-      )}
-    </section>
+      </section>
+      <Source id={id} />
+    </>
+  )
+})
+
+function Samples({ threshold }: { threshold: number }) {
+  return (
+    <div className="samples">
+      <h3>抓取记录 · 绿色为抓稳，橙色为抓空</h3>
+      <div>
+        {observations.map(([score, ok]) => (
+          <span key={score} className={ok ? 'safe' : 'risk'}>
+            {score}
+            <small>{score >= threshold ? '放行' : '拒绝'}</small>
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+const sections = ['交互实验', '原理推导', '应用案例', '代码解读']
+export function Learning({
+  id,
+  values,
+  update,
+}: {
+  id: Id
+  values: number[]
+  update: (v: number[]) => void
+}) {
+  const [active, select] = useState(0)
+  const [revision, bump] = useState(0)
+  const root = useRef<HTMLDivElement>(null)
+  const g = guides[id]
+  const selected = g.cases.findIndex((c) => c.values.every((v, i) => values[i] === v))
+  const jump = useCallback((i: number) => {
+    root.current
+      ?.querySelector<HTMLElement>('[data-chapter="' + i + '"]')
+      ?.scrollIntoView({ block: 'start' })
+    select(i)
+  }, [])
+  const apply = useCallback(
+    (i: number) => {
+      bump((n) => n + 1)
+      update([...guides[id].cases[i].values])
+      jump(0)
+    },
+    [id, update, jump],
+  )
+  useEffect(() => {
+    const main = root.current!.closest('main')!
+    const sections = Array.from(root.current!.querySelectorAll<HTMLElement>('[data-chapter]'))
+    function read() {
+      const top = main.getBoundingClientRect().top + 90
+      let next = 0
+      for (let i = 1; i < sections.length; i++)
+        if (sections[i].getBoundingClientRect().top <= top) next = i
+      if (main.scrollTop + main.clientHeight >= main.scrollHeight - 3) next = 3
+      select(next)
+    }
+    read()
+    main.addEventListener('scroll', read, { passive: true })
+    return () => main.removeEventListener('scroll', read)
+  }, [id])
+  return (
+    <div className="lessonBody" ref={root}>
+      <div className="tabs inPage">
+        {[FlaskConical, Sigma, BookOpen, Code2].map((Icon, i) => (
+          <button
+            key={i}
+            className={active === i ? 'selected' : ''}
+            aria-current={active === i ? 'location' : undefined}
+            onClick={() => jump(i)}
+          >
+            <Icon />
+            {sections[i]}
+          </button>
+        ))}
+        <div className="switches">
+          <MousePointer2 size={14} />
+          对照实验
+          {g.cases.map((_, i) => (
+            <button
+              key={i}
+              aria-label={'切换实验 ' + 'AB'[i]}
+              aria-pressed={selected === i}
+              onClick={() => apply(i)}
+            >
+              {'AB'[i]}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div data-chapter="0">
+        <Lab {...{ id, values, update, revision }} />
+        {id === 'threshold' && <Samples threshold={values[0]} />}
+        {selected >= 0 && (
+          <div className="caseInfo">
+            <b>实验 {'AB'[selected]}</b>
+            <p>{g.cases[selected].text}</p>
+          </div>
+        )}
+        <section className="panel learning">
+          <div className="resultHead">
+            <h2>
+              <Sigma />
+              实时计算
+            </h2>
+            <button onClick={() => jump(1)}>
+              查看推导与符号 <ChevronDown size={14} />
+            </button>
+          </div>
+          <Results key={id} {...{ id, values }} />
+        </section>
+      </div>
+      <Explanation key={id} id={id} apply={apply} />
+    </div>
   )
 }

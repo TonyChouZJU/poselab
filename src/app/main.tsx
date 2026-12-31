@@ -1,14 +1,13 @@
-import { Home, Plan, Library } from './Overview'
+import { Home, Library } from './Overview'
 import logo from './logo.svg?inline'
 import { useState, useEffect, useRef, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  Check,
   ChevronDown,
   ChevronRight,
-  CircleCheckBig,
   LayoutDashboard,
-  CalendarDays,
+  BookKey,
+  Compass,
   LibraryBig,
   Search,
   ChevronsDownUp,
@@ -22,19 +21,28 @@ import {
   BookOpen,
   Keyboard,
   Mouse,
-  ListChecks,
 } from 'lucide-react'
 import { course, ids, chapters, initial, type Id } from '../curriculum'
-import { Lab } from '../components/Lab'
+import { Introduction } from '../components/Introduction'
+import { Notation } from '../components/Notation'
+import { guides } from '../curriculum/guides'
 import { calculate } from '../experiments/readouts'
 import { Learning } from '../components/Learning'
 import '../styles/workbench.css'
 import '../styles/academy.css'
+import '../styles/reader.css'
 
-const pages = { home: '课程总览', plan: '学习计划', resources: '学习资料', notebook: '我的笔记' }
+const pages = {
+  home: '课程总览',
+  intro: '入门导读',
+  notation: '数学速查',
+  resources: '学习资料',
+  notebook: '我的笔记',
+}
 const pageIcons = {
   home: LayoutDashboard,
-  plan: CalendarDays,
+  intro: Compass,
+  notation: BookKey,
   resources: LibraryBig,
   notebook: NotebookPen,
 }
@@ -99,6 +107,9 @@ const searchIndex = ids.map((id) => {
   const title = [c.name, c.short, c.en, id].join(' ').toLowerCase()
   const topics = [
     c.desc,
+    guides[id].story,
+    guides[id].title,
+    ...guides[id].symbols.map((s) => s[1]),
     chapters[c.group],
     c.task,
     ...c.theory.map(([a, b]) => a + b),
@@ -112,10 +123,6 @@ function App() {
   const [route, select] = useState(current)
   const id = getId(route)
   const hub = Object.hasOwn(pages, route) ? (route as Page) : null
-  const [last, resume] = useState<Id | undefined>(() => {
-    const previous = stored<string>('last', '')
-    return ids.find((i) => i === previous)
-  })
   const [query, search] = useState('')
   const term = query.trim().toLowerCase()
   const matches = searchIndex
@@ -131,7 +138,6 @@ function App() {
   const [collapsed, collapse] = useState(false)
   const [mobile, open] = useState(false)
   const [modal, setModal] = useState('')
-  const [completed, complete] = useState<Id[]>(() => stored('done', []))
   const [notes, note] = useState<Record<string, string>>(() => stored('notes', {}))
   const [unsaved, warn] = useState(false)
   function writeNote(text: string) {
@@ -139,18 +145,8 @@ function App() {
     note(all)
     warn(!save('notes', all))
   }
-  const done = completed.includes(id)
-  const toggle = () => {
-    const arr = done ? completed.filter((i) => i !== id) : [...completed, id]
-    complete(arr)
-    warn(!save('done', arr))
-  }
   useEffect(() => {
     document.title = (hub ? pages[hub] : lesson.name) + ' · Embodied Lab'
-    if (!hub) {
-      resume(id)
-      save('last', id)
-    }
     document.querySelector('nav a[aria-current]')?.scrollIntoView({ block: 'nearest' })
     function sync() {
       const target = current()
@@ -259,26 +255,12 @@ function App() {
                       >
                         <l.icon size={17} />
                         {l.short ?? l.name}
-                        {completed.includes(i) && <Check className="passed" size={14} />}
                       </a>
                     )
                   })}
             </div>
           ))}
         </nav>
-        <div className="progress">
-          <div>
-            <ListChecks size={17} />
-            学习进度
-            <span>
-              <strong>{completed.length}</strong> / {ids.length}
-            </span>
-          </div>
-          <div className="rail">
-            <i style={{ width: (completed.length * 100) / ids.length + '%' }} />
-          </div>
-          {unsaved && <small>浏览器未能保存本次更改</small>}
-        </div>
       </aside>
       <div className="page">
         <div className="bar">
@@ -337,9 +319,11 @@ function App() {
         <main>
           <div className="content">
             {hub === 'home' ? (
-              <Home completed={completed} last={last} />
-            ) : hub === 'plan' ? (
-              <Plan completed={completed} />
+              <Home />
+            ) : hub === 'intro' ? (
+              <Introduction />
+            ) : hub === 'notation' ? (
+              <Notation />
             ) : hub ? (
               <Library reading={hub === 'resources'} notes={notes} />
             ) : (
@@ -350,7 +334,7 @@ function App() {
                       {lesson.name}
                       <span>{lesson.en}</span>
                     </h1>
-                    <p>{lesson.desc}</p>
+                    <p>{guides[id].story}</p>
                   </div>
                   <div className="paging">
                     <button
@@ -373,13 +357,12 @@ function App() {
                     )}
                   </div>
                 </header>
-                <Lab {...{ id, values, update }} />
-                <Learning key={id} {...{ id, values, done, toggle }} />
+                <Learning {...{ id, values, update }} />
                 <footer>
-                  <button className={done ? 'done' : 'outline'} onClick={toggle}>
-                    <CircleCheckBig size={17} />
-                    {done ? '已完成本节' : '标记本节完成'}
-                  </button>
+                  <a href="#home">
+                    <BookOpen size={16} />
+                    课程总览
+                  </a>
                   {index < ids.length - 1 && (
                     <a href={'#' + ids[index + 1]}>
                       下一节　{course[ids[index + 1]].name}
@@ -449,11 +432,10 @@ function App() {
         <Modal title="使用帮助" close={() => setModal('')}>
           <h3>
             <BookOpen size={18} />
-            学习路径
+            阅读与实验
           </h3>
           <p>
-            从目录任选一节，或按 8
-            周学习计划从「本体与反馈闭环」开始。调整参数后，对照实时计算和原理讲解，再完成随堂练习。通过「应用与验收」检验迁移能力，点击「标记本节完成」记录进度。
+            从目录进入课程。先观察实验，再结合符号表阅读公式推导。案例中的两组参数可以直接载入实验，代码示例可下载到本地复算。
           </p>
           <h3>
             <Mouse size={18} />
@@ -471,7 +453,7 @@ function App() {
             <br />
             ?　使用帮助　　　 Esc　退出全屏或关闭弹窗
           </p>
-          <small>笔记和进度仅保存在当前浏览器。可从「我的笔记」导出 Markdown 交给同伴复算。</small>
+          <small>笔记仅保存在当前浏览器。可从「我的笔记」导出 Markdown 交给同伴复算。</small>
         </Modal>
       )}
     </div>
