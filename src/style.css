@@ -769,10 +769,12 @@ input[type='range']:hover::-webkit-slider-thumb {
   max-width: 100%;
   padding: 6px 0;
 }
-.katex-display {
+.math .katex-display {
+  width: max-content;
+  min-width: 100%;
   margin: 0;
 }
-.katex .base {
+.math .katex .base {
   margin: 2px;
 }
 .readings {
@@ -827,7 +829,7 @@ summary {
   align-items: center;
   gap: 9px;
 }
-details[open] svg {
+details[open] > summary > .lucide-chevron-down {
   transform: rotate(180deg);
 }
 .stepTabs {
@@ -1323,4 +1325,10 @@ textarea:focus {
   .sensor span {
     font-size: 9px;
   }
+}
+.math {min-width:0;}
+.stepTabs button {min-width:0; padding-inline:4px}
+@media (max-width:520px) {
+ .learning details {padding-inline:12px}
+ .formulas .math {font-size:clamp(10px,3vw,13px)}
 }

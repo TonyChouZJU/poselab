@@ -31,7 +31,7 @@ function matrix(m: number[][], d = 3) {
       .map((row, i) =>
         row
           .map((v, j) =>
-            rigid && i === 3 ? v : rigid && j === 3 ? '\\color{#53def7}{' + fmt(v, 1) + '}' : fmt(v, d),
+            rigid && i === 3 ? v : rigid && j === 3 ? '\\color{#53def7}{' + fmt(v, 2) + '}' : fmt(v, d),
           )
           .join('&'),
       )
