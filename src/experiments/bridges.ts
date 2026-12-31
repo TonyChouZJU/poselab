@@ -19,6 +19,7 @@ export function confusion(t: number) {
   const fp = positives.length - tp
   return { tp, fp, fn: 6 - tp, precision: tp / (tp + fp), recall: tp / 6 }
 }
+export const redWeight = (n: number, tau: number) => 1 / (1 + Math.exp((1 - 2 * n) / tau))
 export const bridges = {
   gradient: ([lr, k0, error]) => {
     const path = steps(21, (i) => 0.5 + (k0 - 0.5) * (1 - lr) ** i)
@@ -96,7 +97,7 @@ export const bridges = {
     )
   },
   attention: ([q, tau, gap]) => {
-    const red = (n: number) => 1 / (1 + Math.exp((1 - 2 * n) / tau))
+    const red = (n: number) => redWeight(n, tau)
     const weights = steps(101, (i) => red(i / 100))
     return result(
       '指令偏好与注意力分配',

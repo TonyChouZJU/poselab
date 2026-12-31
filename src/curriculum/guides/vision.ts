@@ -40,27 +40,27 @@ export const vision = {
     output: '370.0 130.0\n420.0 260.0',
   },
   calibration: {
-    story:
-      '相机固定在手腕上，机械臂转动时，静止标定板在基座系中的位置应该不变。利用这个不变量就能检查相机安装关系。',
+    story: '手腕相机换个角度拍照，桌上的棋盘格却在重建中移动了。怎样用这两次观测检查相机的安装位置？',
     symbols: [
-      ['G_i', '第 i 帧，从末端到基座的变换'],
-      ['X', '从相机到末端的固定安装变换'],
-      ['H_i', '第 i 帧，从标定板到相机的变换'],
-      ['A,B', '由两帧得到的机器人与相机相对运动，方向由下式定义'],
+      ['G_i={}^bT_{e_i}', '从第 i 帧手腕系 eᵢ 到基座系 b。上标是目标系，下标是来源系'],
+      ['X={}^eT_c', '从相机系 c 到手腕系 e。刚性安装时各帧共用同一矩阵'],
+      ['H_i={} ^{c_i}T_d', '从固定标定板系 d 到第 i 帧相机系。板心为原点，格长 28 mm'],
+      ['A={} ^{e_j}T_{e_i},\\ B={} ^{c_j}T_{c_i}', '从 i 到 j 的两组坐标变换。A 来自机器人，B 来自视觉'],
+      ['R_M,t_M', '齐次矩阵 M 左上角的旋转块和右上角的平移列。I 表示单位矩阵'],
       ['E,e_t,e_R', '两条链的相对变换及平移、转角误差。界面显示 mm 与度'],
       ['\\operatorname{tr}R', '旋转矩阵对角线之和，等于 1 加转角余弦的两倍'],
     ],
     steps: [
       [
-        '把板上一点从右向左依次换算到相机、手腕和基座。只要板和基座不动，两次算出的坐标就应重合。',
+        '从右向左读乘法。先把板上一点写成齐次列向量，末项为 1，经 H 换到相机系，经 X 换到手腕系，最后经 G 送到基座系。双帧重建里，实体棋盘是真值，青、橙线框是同一块板的两次估计。彩色虚线从估计光心出发，短虚线标出它与真实光心的偏差。',
         'p_{base}=G_i X H_i p_{board}',
       ],
       [
-        '矩阵乘法通常不交换。先在等式左侧消掉第二帧的末端变换，再从右侧消掉第一帧的观测，不能交换左右。',
+        '在等式两边同时左乘 Gⱼ 的逆，再同时右乘 Hᵢ 的逆。相邻的逆矩阵乘积为单位矩阵。切到「AX 与 XB」时，原点也换成了手腕 j，两个线框都表示相机 i 的预测位姿。',
         'G_j^{-1}G_i X H_i=X H_j\\quad\\Rightarrow\\quad G_j^{-1}G_i X=XH_j H_i^{-1}',
       ],
       [
-        '把两条齐次变换链的旋转块、平移列分别展开。先求安装旋转，再用多次运动叠加求平移。单一旋转轴上的某些偏移不会体现在残差中。',
+        '令两侧的旋转块和平移列分别相等，得到下面的式子。可先估计安装旋转，再堆叠多组运动，用最小二乘求平移。沿单一旋转轴的偏移会被 Rₐ − I 消去，单对运动不足以确定完整六自由度。实机应采集多组非平行转轴的运动，留出新姿态检查板心散布和朝向偏差。',
         'R_A R_X=R_XR_B,\\quad (R_A-I)t_X=R_X t_B-t_A',
       ],
     ],
@@ -71,13 +71,57 @@ export const vision = {
         values: [75, 20, 68],
       },
       {
-        text: '安装偏移多估 10 mm，转角残差仍为零，平移残差却约为 11.18 mm。这里运动的 X 轴分量只被绕 Z 的 68° 旋转改变。',
+        text: '安装偏移多估 10 mm，转角残差仍为零，平移残差却约为 11.18 mm。在这个合成例子中，绕 X 轴的附加旋转不改变沿 X 的偏移，只有绕 Z 的 68° 旋转影响弦长。',
         values: [85, 20, 68],
       },
     ],
-    read: '在 handEye 中查看如何用已知真值合成 B。下面用弦长公式复算纯 X 偏差。OpenCV 的 calibrateHandEye 接收多帧原始位姿。',
-    python: 'from math import radians, sin\ndelta = 10\nprint(round(2 * delta * sin(radians(68)/2), 2))',
-    output: '11.18',
+    read: '打开 handEye，先看如何用真值生成 H，再看如何用候选 X 重建板。下例逐步复算实验 A 和 B，再用弦长公式做独立校验。实机使用 OpenCV calibrateHandEye 时传入多帧 gripper2base 和 target2cam 的旋转与平移，返回 cam2gripper。若用工具中心点代替法兰，必须始终沿用该末端定义。',
+    python: `from math import cos, sin, radians, dist
+
+# 齐次变换，长度单位为 mm
+def pose(x=0, y=0, z=0, yaw=0, roll=0):
+    a, b = radians(yaw), radians(roll)
+    c, s, u, v = cos(a), sin(a), cos(b), sin(b)
+    # Rz(yaw) Rx(roll)
+    return [[c, -s*u, s*v, x], [s, c*u, -c*v, y],
+            [0, v, u, z], [0, 0, 0, 1]]
+
+def chain(M, *rest):
+    for N in rest:
+        M = [[sum(a*b for a, b in zip(row, col))
+              for col in zip(*N)] for row in M]
+    return M
+
+def center(M):
+    return [row[3] for row in M[:3]]
+
+def inv(M):
+    # 刚体变换的逆矩阵由 R 的转置和 -Rᵀt 构成
+    Rt = [list(col) for col in zip(*M[:3])][:3]
+    return [r + [-sum(a*b for a, b in zip(r, center(M)))]
+            for r in Rt] + [[0, 0, 0, 1]]
+
+# 1. 固定一块板，生成同步的两次观测
+m = 68
+Gi = chain(pose(235, -50, 392, roll=180), pose(yaw=m/2, roll=0.18*m))
+Gj = chain(pose(322, 47, 415, roll=180), pose(yaw=-m/2))
+board = pose(355, 0, 16)
+truth = pose(75, 0, 35, yaw=20)
+Hi, Hj = [chain(inv(chain(G, truth)), board) for G in (Gi, Gj)]
+
+# 2. 冻结观测，再分别代入两种估计
+A, B = chain(inv(Gj), Gi), chain(Hj, inv(Hi))
+for x in (75, 85):
+    X = pose(x, 0, 35, yaw=20)
+    Pi, Pj = chain(Gi, X, Hi), chain(Gj, X, Hj)
+    AX, XB = chain(A, X), chain(X, B)
+    d = dist(center(Pi), center(Pj))
+    e = dist(center(AX), center(XB))
+    chord = 2 * abs(x - 75) * sin(radians(m)/2)
+    assert abs(e - chord) < 1e-8
+    print(f"x={x} mm   板心距离={d:.2f} mm   平移残差={e:.2f} mm")`,
+    output:
+      'x=75 mm   板心距离=0.00 mm   平移残差=0.00 mm\nx=85 mm   板心距离=11.18 mm   平移残差=11.18 mm',
   },
   depth: {
     story:

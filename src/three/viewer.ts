@@ -4,12 +4,13 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import type { SpatialId as Id } from '../curriculum'
 import { V, group, disposeTree, type Mark } from './geometry'
 import { buildArm } from './robot'
+import { calibrationScene } from './calibration'
 import { drawLesson } from './scenes'
 import { forward, origin } from '../experiments/spatial'
 
 export const coverPose = [30, -24, 112, 0, 77, 18]
 export const views = ['默认视角', '正视图', '侧视图', '俯视图']
-const cameraFor = (id: Id) => {
+const cameraFor = (id: Id, closure = false) => {
   switch (id) {
     case 'fk':
       return { center: V(42, 28, 276), height: 790, eye: V(0.76, -0.64, 0.43) }
@@ -23,7 +24,9 @@ const cameraFor = (id: Id) => {
     case 'depth':
       return { center: V(0, 720, 0), height: 1310, eye: V(0.55, -1, 0.35) }
     case 'calibration':
-      return { center: V(65, 90, 55), height: 408, eye: V(0.7, -1, 0.8) }
+      return closure
+        ? { center: V(-30, 60, 30), height: 450, eye: V(0.55, -1, 0.72) }
+        : { center: V(205, 0, 169), height: 715, eye: V(0.73, -1, 0.68) }
     case 'grasp':
       return { center: V(0, 0, 69), height: 310, eye: V(0.55, -0.8, 1.15) }
     default:
@@ -126,8 +129,9 @@ export function makeViewer(host: HTMLDivElement, overlay: SVGSVGElement, cover =
   const robot = group(scene)
   const move = buildArm(robot)
   let marks: Mark[] = []
-  let joints: T.Vector3[] = []
-  let manualView = false
+  let anchors: T.Vector3[] = []
+  let manualView = false,
+    closure = false
   let id: Id = 'fk',
     width = 0,
     height = 0,
@@ -145,12 +149,16 @@ export function makeViewer(host: HTMLDivElement, overlay: SVGSVGElement, cover =
     const captions = marks.map(({ at, text, color, dx = 0, dy = 0 }) => {
       const [x, y, depth] = projected(at)
       if (Math.abs(depth) > 1 || x < 0 || x > width || y < 0 || y > height) return ''
-      const tx = Math.max(24, Math.min(width - 24, x + dx * pixels))
+      const w =
+        dx || dy
+          ? Math.max(34, 14 + [...text].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 13 : 8), 0))
+          : 14
+      const pad = Math.max(24, w / 2 + 4)
+      const tx = Math.max(pad, Math.min(width - pad, x + dx * pixels))
       const lower = height - (Math.abs(tx - width / 2) < 115 ? 54 : 22)
-      const upper = tx > width - 210 || tx < 145 ? 64 : 18
+      const upper = id === 'calibration' ? 22 : tx > width - 210 || tx < 145 ? 64 : 18
       let ty = Math.max(upper, Math.min(lower, y + dy * pixels))
       const ink = color ? '#' + color.toString(16).padStart(6, '0') : '#69e3fc'
-      const w = dx || dy ? Math.max(34, text.length * 8 + 14) : 14
       for (const shift of [0, 27, -27, 54, -54, 81, -81]) {
         const test = ty + shift
         if (
@@ -190,18 +198,18 @@ export function makeViewer(host: HTMLDivElement, overlay: SVGSVGElement, cover =
   function fitFactor() {
     return (width < 470 ? 1.08 : 1) * Math.max(1, 1.2 / cam.aspect)
   }
-  // Keep all joint centers and housings visible when the arm straightens.
+  // Keep the moving arm, board outlines and predicted cameras in view.
   // Once a learner pans, rotates or zooms, leave the camera under their control.
-  function frameArm() {
-    if (cover || id !== 'fk' || manualView || !joints.length) return
-    const { height: h } = cameraFor(id)
+  function fitScene() {
+    if (cover || !['fk', 'calibration'].includes(id) || manualView || !anchors.length) return
+    const { height: h } = cameraFor(id, closure)
     const back = V(0, 0, 1).applyQuaternion(cam.quaternion)
     const inverse = cam.quaternion.clone().invert()
     const tangent = Math.tan((cam.fov * Math.PI) / 360)
     let distance = (h * fitFactor()) / (2 * tangent)
-    joints.forEach((p, i) => {
+    anchors.forEach((p, i) => {
       const c = p.clone().sub(controls.target).applyQuaternion(inverse)
-      const r = [80, 82, 73, 56, 54, 52, 75][i]
+      const r = id === 'fk' ? [80, 82, 73, 56, 54, 52, 75][i] : 4
       distance = Math.max(
         distance,
         c.z + Math.max((Math.abs(c.y) + r) / 0.92, (Math.abs(c.x) + r) / (0.9 * cam.aspect)) / tangent,
@@ -216,13 +224,15 @@ export function makeViewer(host: HTMLDivElement, overlay: SVGSVGElement, cover =
       center,
       height: h,
       eye,
-    } = cover ? { center: V(70, 40, 270), height: 753, eye: V(0.72, -0.75, 0.44) } : cameraFor(id)
+    } = cover
+      ? { center: V(70, 40, 270), height: 753, eye: V(0.72, -0.75, 0.44) }
+      : cameraFor(id, closure)
     const dir = [eye, V(0, -1, 0), V(1, 0, 0), V(0, -0.00001, 1)][index]
     const distance = (h * fitFactor()) / (2 * Math.tan((cam.fov * Math.PI) / 360))
     cam.position.copy(center).addScaledVector(dir.normalize(), distance)
     controls.target.copy(center)
     controls.update()
-    frameArm()
+    fitScene()
     queue()
   }
   function resize() {
@@ -243,7 +253,7 @@ export function makeViewer(host: HTMLDivElement, overlay: SVGSVGElement, cover =
         .multiplyScalar(fitFactor() / previous)
         .add(controls.target)
       controls.update()
-      frameArm()
+      fitScene()
       queue()
     }
   }
@@ -263,18 +273,26 @@ export function makeViewer(host: HTMLDivElement, overlay: SVGSVGElement, cover =
       showAxes: boolean,
       labels: boolean,
       focus: number,
+      captureMode = 2,
     ) {
-      const changed = id !== next
+      const nextClosure = next === 'calibration' && captureMode === 3
+      const changed = id !== next || nextClosure !== closure
+      closure = nextClosure
       id = next
       grid.visible = showGrid
-      grid.position.z = id === 'depth' || id === 'camera' ? -350 : 0
+      grid.position.z = id === 'depth' || id === 'camera' ? -350 : closure ? -90 : 0
       grid.scale.setScalar(id === 'grasp' ? 0.4 : 1)
       robot.visible = id === 'fk'
       disposeTree(model)
       if (id === 'fk') {
-        joints = forward(values).frames.map(origin)
+        anchors = forward(values).frames.map(origin)
         marks = move(values, showAxes, labels, focus)
-        if (!changed) frameArm()
+        if (!changed) fitScene()
+      } else if (id === 'calibration') {
+        const setup = calibrationScene(model, values, captureMode, showAxes, labels)
+        marks = setup.marks
+        anchors = setup.bounds
+        if (!changed) fitScene()
       } else {
         marks = drawLesson(model, id, values, showAxes, labels)
       }

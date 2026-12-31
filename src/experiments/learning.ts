@@ -1,5 +1,14 @@
 import { clamp, steps, fmt, end, result, mean, randomStream, type Run } from './signals'
 
+export const encodeAction = (action: number, range: number, levels: number) =>
+  Math.round(((clamp(action / range, 1) + 1) * (levels - 1)) / 2)
+export const decodeAction = (token: number, range: number, levels: number) =>
+  ((2 * token) / (levels - 1) - 1) * range
+export function heldInput(model: number, horizon: number, limit: number, state: number) {
+  const gain = steps(horizon, (t) => model ** t).reduce((a, b) => a + b)
+  return clamp((100 - model ** horizon * state) / gain, limit)
+}
+
 export function train(alpha: number, gamma: number, epsilon: number, episodes: number) {
   const rng = randomStream()
   const q = steps(7, () => 0).map(() => [0, 0])
@@ -102,8 +111,7 @@ export const learning = {
       let s = 0
       return steps(61, (i) => {
         if (i === 0) return 0
-        const gain = steps(horizon, (t) => model ** t).reduce((a, b) => a + b)
-        const u = clamp((100 - model ** horizon * s) / gain, limit)
+        const u = heldInput(model, horizon, limit, s)
         s = friction * s + u
         return s
       })
@@ -156,8 +164,8 @@ export const learning = {
   },
   vla: ([amplitude, range, levels, robot]) => {
     const original = steps(61, (i) => amplitude * Math.sin((i * Math.PI) / 30))
-    const tokens = original.map((a) => Math.round(((clamp(a / range, 1) + 1) * (levels - 1)) / 2))
-    const decode = (s: number) => tokens.map((t) => ((2 * t) / (levels - 1) - 1) * s)
+    const tokens = original.map((a) => encodeAction(a, range, levels))
+    const decode = (s: number) => tokens.map((t) => decodeAction(t, s, levels))
     const applied = decode(robot)
     return result(
       '动作离散化与跨本体解码',

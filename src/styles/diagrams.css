@@ -1,0 +1,303 @@
+.calScene {
+  container-type: inline-size;
+  min-height: 465px;
+}
+.calScene .viewport {
+  top: 90px;
+  height: calc(100% - 117px);
+}
+.calScene .sceneHead {
+  z-index: 2;
+}
+.calScene .layerMenu {
+  z-index: 3;
+}
+.captureTabs,
+.calPresets {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+.captureTabs {
+  position: absolute;
+  top: 60px;
+  left: 0;
+  right: 0;
+}
+.captureTabs button,
+.calPresets button,
+.diagram button,
+.handoff button {
+  font-size: 13px;
+  color: #c2cfdf;
+  border: 1px solid #304056;
+  background: #182231;
+  border-radius: 6px;
+  padding: 6px 12px;
+}
+.captureTabs button[aria-pressed='true'],
+.diagram button[aria-pressed='true'],
+.handoff button[aria-pressed='true'],
+.calPresets button:hover,
+.captureTabs button:hover,
+.diagram button:hover,
+.handoff button:hover {
+  color: var(--cyan);
+  background: #103342;
+  border-color: #27748a;
+}
+.calPresets {
+  margin-bottom: 12px;
+}
+.calPresets button {
+  flex: auto;
+}
+.captureInfo {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #c3d1df;
+  background: #0e1725de;
+  border: 1px solid #26374b;
+  padding: 7px 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.captureInfo b {
+  font-weight: 600;
+  color: var(--cyan);
+}
+.captureInfo em {
+  font-style: normal;
+  color: #ffb060;
+}
+.boardPhoto {
+  position: absolute;
+  right: 16px;
+  top: 105px;
+  width: clamp(94px, 22%, 190px);
+  border: 1px solid #394c63;
+  background: #0c1421e6;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 12px;
+  color: #c6d6e7;
+  padding-bottom: 6px;
+  pointer-events: none;
+}
+.boardPhoto svg {
+  display: block;
+  width: 100%;
+}
+.chainTabs {
+  flex-wrap: wrap;
+}
+.chainTabs button {
+  white-space: nowrap;
+  flex: auto;
+}
+@container (max-width:480px) {
+  .captureTabs {
+    top: 54px;
+    gap: 4px;
+  }
+  .captureTabs button {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .captureInfo {
+    font-size: 12px;
+    padding: 6px;
+    bottom: 16px;
+  }
+  .boardPhoto {
+    font-size: 10px;
+    top: 98px;
+    right: 7px;
+  }
+}
+
+.diagram,
+.contract {
+  background: #0d1622;
+  border: 1px solid #293b50;
+  border-radius: 11px;
+  margin: 18px 0 22px;
+  padding: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.diagramTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #e2edfb;
+}
+.diagramTitle b,
+.contract strong {
+  font-size: 15px;
+  font-weight: 570;
+  line-height: 1.65;
+}
+.diagramTitle small {
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--cyan);
+  background: #133342;
+  padding: 4px 7px;
+  border-radius: 4px;
+}
+.diagram > svg {
+  display: block;
+  margin: 14px auto;
+  width: 100%;
+  max-width: 490px;
+  font:
+    15px Inter,
+    'Noto Sans CJK SC',
+    sans-serif;
+  background-image: radial-gradient(#53698638 0.7px, transparent 0.8px);
+  background-size: 16px 16px;
+}
+.diagramTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+.diagramRange {
+  display: grid;
+  grid-template-columns: minmax(108px, auto) 1fr 80px;
+  gap: 15px;
+  align-items: center;
+  min-height: 34px;
+  color: var(--soft);
+  font-size: 13px;
+}
+.diagramRange input[type='range'] {
+  margin: 0;
+  min-width: 0;
+}
+.diagramRange output {
+  font:
+    13px Jet,
+    sans-serif;
+  color: var(--cyan);
+  text-align: right;
+}
+.diagram figcaption {
+  border-top: 1px solid #243447;
+  padding-top: 12px;
+  margin-top: 13px;
+  font-size: 14px;
+  line-height: 1.88;
+  color: #b7c7da;
+}
+.diagram figcaption b {
+  color: var(--cyan);
+  font-weight: 560;
+}
+.handoff {
+  border-top: 1px solid var(--line);
+  padding-top: 25px;
+}
+.handoff .contract {
+  margin: 0 0 14px;
+}
+.contract strong,
+.contract a {
+  color: var(--cyan);
+}
+.contract a {
+  font-size: 14px;
+  line-height: 1.75;
+  justify-content: start;
+}
+.signals {
+  display: flex;
+  align-items: stretch;
+  gap: 22px;
+  margin: 12px 0 6px;
+}
+.signals span {
+  flex: 1;
+  background: #17273a;
+  color: #d9e4f4;
+  text-align: center;
+  padding: 10px 4px;
+  position: relative;
+  font-size: 13px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+}
+.signals span + span:before {
+  content: '→';
+  position: absolute;
+  left: -22px;
+  width: 22px;
+  color: var(--cyan);
+}
+@media (max-width: 640px) {
+  .chainTabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .chainTabs button {
+    padding: 8px 2px;
+  }
+  .diagram {
+    padding: 12px 10px;
+    margin-inline: -7px;
+  }
+  .diagramTitle small {
+    font-size: 11px;
+  }
+  .diagramTitle b {
+    font-size: 14px;
+  }
+  .diagram > svg {
+    font-size: 17px;
+  }
+  .diagramRange {
+    grid-template-columns: auto 1fr;
+    gap: 4px;
+    padding: 5px 2px;
+  }
+  .diagramRange input[type='range'] {
+    grid-area: 2 / 1 / auto / 3;
+    margin: 9px 0;
+  }
+  .diagram button,
+  .handoff button {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .contract {
+    padding: 12px;
+  }
+  .signals span {
+    font-size: 12px;
+  }
+}
+
+.handoff {
+  scroll-margin-top: 65px;
+}
+.toInterfaces {
+  font-size: 14px;
+  color: var(--cyan);
+  white-space: nowrap;
+}
+.modelNote {
+  padding: 0 24px 18px;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.9;
+}

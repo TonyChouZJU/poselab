@@ -78,6 +78,8 @@ try {
   await click('关闭')
 
   console.log('PASS live FK, playback, fullscreen, layer toggle and local storage')
+  let diagramCount = 0,
+    illustrated = 0
   for (const id of ids) {
     await navigate(id)
     await page
@@ -87,6 +89,30 @@ try {
       .waitFor()
     assert.equal(await page.locator('.legend').count(), course[id].params.length)
     await page.locator('.results .katex').first().waitFor()
+    if (id === 'calibration') {
+      const tabs = page.locator('.captureTabs button')
+      assert.equal(await tabs.count(), 4)
+      await tabs.nth(0).click()
+      const before = await page.locator('.boardPhoto').textContent()
+      await page.locator('.calPresets button').first().click()
+      assert.equal(await page.locator('.boardPhoto').textContent(), before)
+      await tabs.nth(1).click()
+      assert.notEqual(await page.locator('.boardPhoto').textContent(), before)
+      await tabs.nth(2).click()
+      assert.match(await page.locator('.captureInfo').innerText(), /0.00 mm/)
+      await tabs.nth(3).click()
+      await click('偏移多估 10 mm')
+      assert.match(await page.locator('.captureInfo').innerText(), /11.18 mm.*0.00°/)
+      await page.locator('.viewport svg').getByText('XB', { exact: true }).waitFor({ state: 'attached' })
+      await click('播放演示')
+      await page.waitForFunction(
+        () => document.querySelector<HTMLInputElement>('#range2')?.value !== '68',
+      )
+      await click('暂停演示')
+      assert.equal(await page.locator('#range0').inputValue(), '85')
+      assert.equal(await page.locator('#range1').inputValue(), '20')
+      await click('重置')
+    }
     if (id === 'depth') {
       const sensor = page.locator('.sensor svg.sampling')
       await sensor.click({ position: { x: 14, y: 18 } })
@@ -114,7 +140,52 @@ try {
       assert.equal(await page.getByLabel('墙体所在列数值').inputValue(), '8')
     }
     await click('原理推导')
-    assert.equal(await page.locator('.derivation .katex').count(), 6)
+    assert.equal(await page.locator('.step .katex').count(), 6)
+    const diagrams = page.locator('.diagram')
+    const count = await diagrams.count()
+    diagramCount += count
+    if (count) illustrated++
+    for (const figure of await diagrams.all()) {
+      const slider = figure.locator('input').first()
+      const before = await slider.inputValue()
+      await slider.press(before === (await slider.getAttribute('max')) ? 'ArrowLeft' : 'ArrowRight')
+      assert.notEqual(await slider.inputValue(), before)
+      const name = (await slider.getAttribute('aria-label'))!.replace('图解 · ', '')
+      assert.equal(await page.locator('.controls').getByLabel(name, { exact: true }).count(), 1)
+      assert.equal(
+        await page.locator('.controls').getByLabel(name, { exact: true }).inputValue(),
+        await slider.inputValue(),
+      )
+      assert(!/NaN|undefined|Infinity/.test(await figure.innerHTML()))
+    }
+    if (id === 'calibration') {
+      assert.equal(count, 3)
+      await click('只看 XB')
+      await page.getByText(/先用 B 从相机/).waitFor()
+      await click('复现实验 B')
+      assert.match(await diagrams.nth(2).innerText(), /11.18 mm/)
+      assert.equal(await page.locator('.chainTabs button').count(), 6)
+      for (const b of await page.locator('.chainTabs button').all()) {
+        await b.click()
+        assert.equal(await page.locator('.chainTabs + .formulas .katex').count(), 2)
+        assert.doesNotMatch(await page.locator('details').innerText(), /\.\d{7}/)
+      }
+    }
+    if (['vla', 'world', 'calibration'].includes(id)) {
+      const before = await page.locator('#range0').inputValue()
+      await page.locator('.toInterfaces').click()
+      await page.waitForFunction(() => {
+        const top = document.querySelector('.handoff')!.getBoundingClientRect().top
+        return top >= 0 && top < 225
+      })
+      assert.equal(await page.locator('#range0').inputValue(), before)
+      await click('WAM 联合预测')
+      await page.locator('.contract a[href*="dreamzero0"]').waitFor()
+      await click('腕部相机定位')
+      await page.locator('.contract .katex').waitFor()
+      await click('固定相机定位')
+      assert.match(await page.locator('.contract').innerText(), /相机到基座/)
+    }
     await click('应用案例')
     await page.locator('.option').nth(course[id].quiz[2]).click()
     await page.locator('.correct').waitFor()
@@ -138,6 +209,9 @@ try {
     assert.equal(await page.locator('.switches button').first().getAttribute('aria-pressed'), 'true')
     console.log('PASS ' + course[id].name)
   }
+  assert.equal(diagramCount, 17)
+  assert.equal(illustrated, 15)
+  console.log('PASS 17 linked diagrams and VLA/WAM interface comparisons')
   await page.locator('nav a[href="#intro"]').click()
   await page.getByText('超出容差 · 相差 64 mm').waitFor()
   await click('提前瞄准')

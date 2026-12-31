@@ -16,6 +16,8 @@ import {
   unproject,
   depth,
   handEye,
+  corner,
+  boardPixel,
   grasp,
   constraints,
 } from '../src/experiments/spatial'
@@ -106,6 +108,41 @@ test('Hand-eye solution closes AX=XB for different motions', () => {
     assert(handEye([100, 10, angle]).error > 0)
   }
 })
+test('Calibrated captures keep the same target in view and estimates cannot edit a measurement', () => {
+  function same(m: Matrix4, n: Matrix4) {
+    m.elements.forEach((v, k) => near(v, n.elements[k]))
+  }
+  for (let m = 10; m <= 120; m++) {
+    const p = handEye([75, 20, m]),
+      wrong = handEye([115, -10, m])
+    for (const k of ['Gi', 'Gj', 'Ci', 'Cj', 'Hi', 'Hj', 'A', 'B'] as const) same(p[k], wrong[k])
+    for (const H of [p.Hi, p.Hj])
+      for (const u of [0, 8])
+        for (const v of [0, 6]) {
+          const [x, y] = boardPixel(H, u, v)
+          assert(corner(u, v).applyMatrix4(H).z > 0 && x >= 0 && x < 640 && y >= 0 && y < 480)
+        }
+    same(p.boardI, p.target)
+    same(p.boardJ, p.target)
+    same(chain(p.Gj, p.left), p.Ci)
+    same(chain(p.Gj, p.right), p.Ci)
+    same(chain(p.Cj, p.B), p.Ci)
+    same(p.residual, new Matrix4())
+    for (const r of [p, wrong]) {
+      same(chain(r.Gj, r.left, r.Hi), r.boardI)
+      same(chain(r.Gj, r.right, r.Hi), r.boardJ)
+      near(origin(r.left).distanceTo(origin(r.right)), r.error)
+    }
+    const biased = handEye([85, 20, m])
+    near(biased.error, 20 * Math.sin((m * deg) / 2))
+    near(biased.boardError, biased.error)
+    near(biased.angle, 0, 1e-5)
+  }
+  const mixed = handEye(initial('calibration'))
+  assert(Math.abs(mixed.error - mixed.boardError) > 1)
+  assert(mixed.angle > 0)
+})
+
 test('Antipodal score rejects friction, surface and aperture failures', () => {
   near(grasp([0, 0.5, 80, 0]).score, 1)
   for (const q of [

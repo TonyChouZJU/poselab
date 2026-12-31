@@ -28,7 +28,11 @@ export function matrix(m: number[][], d = 3) {
       .map((row, i) =>
         row
           .map((v, j) =>
-            rigid && i === 3 ? v : rigid && j === 3 ? '\\color{#53def7}{' + fmt(v, 2) + '}' : fmt(v, d),
+            rigid && i === 3
+              ? Number(v.toFixed(d))
+              : rigid && j === 3
+                ? '\\color{#53def7}{' + fmt(v, 2) + '}'
+                : fmt(v, d),
           )
           .join('&'),
       )
@@ -140,10 +144,17 @@ export function calculate(id: Id, v: number[]) {
   }
   if (id === 'calibration') {
     const p = handEye(v)
-    return out('手眼变换', 'AX=XB,\\quad E=(AX)^{-1}XB', 'X=' + matrix(rows(p.X)), '运动残差', [
-      ['平移', fmt(p.error, 3), 'mm'],
-      ['旋转', fmt(p.angle, 3), '°'],
-    ])
+    return out(
+      '候选手眼变换 · mm',
+      'AX=XB,\\quad E=(AX)^{-1}XB',
+      'X=' + matrix(rows(p.X)),
+      '双帧一致性',
+      [
+        ['板心距离', fmt(p.boardError, 3), 'mm'],
+        ['AX / XB 平移', fmt(p.error, 3), 'mm'],
+        ['AX / XB 转角', fmt(p.angle, 3), '°'],
+      ],
+    )
   }
   if (id === 'depth') {
     const [u, w, , f, step] = v,

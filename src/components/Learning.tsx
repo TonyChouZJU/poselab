@@ -18,6 +18,8 @@ import {
   BookKey,
   MousePointer2,
 } from 'lucide-react'
+import { Diagram, DiagramContext } from './diagrams'
+import { ChainMatrices, Deployment } from './Calibration'
 import { Lab } from './Lab'
 import { MathBlock, Dictionary } from './Notation'
 import { bridges, observations } from '../experiments/bridges'
@@ -86,15 +88,19 @@ function Results({ id, values }: { id: Id; values: number[] }) {
         </details>
       )}
       {id === 'calibration' && (
+        <p className="modelNote">
+          本实验用两次无噪声观测检验候选 X。安装真值为平移 (75, 0, 35) mm、绕手腕 Z 轴偏航 20°。只估计 X
+          方向偏移和偏航角。播放时固定这两个估计，让相对偏航变化，同时加入其 18% 的绕 X
+          轴转动。机械臂形状用于示意，计算直接使用给定的手腕位姿。
+        </p>
+      )}
+      {id === 'calibration' && (
         <details>
           <summary>
             <ChevronDown size={16} />
-            比较两条运动链
+            逐步比较两条变换链
           </summary>
-          <div className="formulas">
-            <MathBlock s={'AX=' + matrix(rows(handEye(values).left))} />
-            <MathBlock s={'XB=' + matrix(rows(handEye(values).right))} />
-          </div>
+          <ChainMatrices values={values} />
         </details>
       )}
     </>
@@ -194,8 +200,10 @@ const Explanation = memo(function Explanation({ id, apply }: { id: Id; apply: (i
               <MathBlock s={s} />
               <p>{g.steps[i][0]}</p>
               <MathBlock s={g.steps[i][1]} />
+              <Diagram id={id} step={i} />
             </section>
           ))}
+          {(id === 'vla' || id === 'world' || id === 'calibration') && <Deployment id={id} />}
         </div>
         <div className="panel glossaryBox">
           <h2>
@@ -376,7 +384,18 @@ export function Learning({
           <Results key={id} {...{ id, values }} />
         </section>
       </div>
-      <Explanation key={id} id={id} apply={apply} />
+      <DiagramContext.Provider
+        value={{
+          id,
+          values,
+          change: (next) => {
+            bump((n) => n + 1)
+            update(next)
+          },
+        }}
+      >
+        <Explanation key={id} id={id} apply={apply} />
+      </DiagramContext.Provider>
     </div>
   )
 }

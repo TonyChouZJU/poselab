@@ -85,16 +85,59 @@ export function depth([, , z]: number[], u: number, v: number) {
     return z - Math.sqrt(100 ** 2 - (u - 230) ** 2 - (v - 210) ** 2)
   return u > 350 && u < 540 && v > 110 && v < 370 ? z + 50 + 0.4 * (u - 350) : z + 260
 }
+// The target origin is at the center of its front face. Units are millimeters.
+export const checker = { cols: 8, rows: 6, size: 28 }
+export function corner(u: number, v: number) {
+  return new Vector3((u - checker.cols / 2) * checker.size, (v - checker.rows / 2) * checker.size, 0)
+}
+export function boardPixel(H: Matrix4, u: number, v: number) {
+  const p = corner(u, v).applyMatrix4(H)
+  return [320 + (300 * p.x) / p.z, 240 + (300 * p.y) / p.z]
+}
+
 export function handEye([offset, yaw, motion]: number[]) {
+  // Synthesize two absolute observations *before* choosing a candidate X.
+  // Camera axes are right, down, forward. Both cameras look toward the table.
   const truth = chain(tr(75, 0, 35), rz(20))
-  const A = chain(rz(motion), rx(motion / 2), tr(40, 30, 0))
-  const B = chain(truth.clone().invert(), A, truth)
+  const target = tr(355, 0, 16)
+  const Gi = chain(tr(235, -50, 392), rx(180), rz(motion / 2), rx(0.18 * motion))
+  const Gj = chain(tr(322, 47, 415), rx(180), rz(-motion / 2))
+  const Ci = chain(Gi, truth),
+    Cj = chain(Gj, truth)
+  const Hi = chain(Ci.clone().invert(), target),
+    Hj = chain(Cj.clone().invert(), target)
+  const A = chain(Gj.clone().invert(), Gi)
+  const B = chain(Hj, Hi.clone().invert())
   const X = chain(tr(offset, 0, 35), rz(yaw))
+  // Board estimates live in the base frame, AX and XB live in wrist frame j.
+  const boardI = chain(Gi, X, Hi),
+    boardJ = chain(Gj, X, Hj)
+  const boardError = origin(boardI).distanceTo(origin(boardJ))
   const left = chain(A, X),
     right = chain(X, B)
   const residual = chain(left.clone().invert(), right)
-  const angle = new Quaternion().setFromRotationMatrix(residual).angleTo(new Quaternion()) / deg
-  return { A, B, X, left, right, angle, error: origin(residual).length() }
+  const angle =
+    new Quaternion().setFromRotationMatrix(residual).normalize().angleTo(new Quaternion()) / deg
+  return {
+    Gi,
+    Gj,
+    Ci,
+    Cj,
+    Hi,
+    Hj,
+    target,
+    boardI,
+    boardJ,
+    boardError,
+    A,
+    B,
+    X,
+    left,
+    right,
+    residual,
+    angle,
+    error: origin(residual).length(),
+  }
 }
 
 export function grasp([angle, mu, width, offset]: number[]) {

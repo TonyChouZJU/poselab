@@ -9,7 +9,7 @@ import { resources } from '../src/curriculum/resources'
 import { experiments, isExperiment } from '../src/experiments'
 import { wilson } from '../src/experiments/decision'
 import { calculate, matrix } from '../src/experiments/readouts'
-import { forward, rows } from '../src/experiments/spatial'
+import { forward, rows, handEye } from '../src/experiments/spatial'
 import { search } from '../src/experiments/planning'
 import { train } from '../src/experiments/learning'
 
@@ -141,6 +141,13 @@ test('All spatial formulas and both transform chains for J1–J6 render with pai
         }
       }
     }
+  }
+})
+
+test('Homogeneous matrix notation suppresses last-row floating point drift', () => {
+  const p = handEye([85, 20, 68])
+  for (const pose of [p.Hi, p.Hj, p.boardI, p.boardJ, p.A, p.B, p.left, p.right, p.residual]) {
+    assert(matrix(rows(pose)).endsWith('0&0&0&1\\end{bmatrix}'))
   }
 })
 

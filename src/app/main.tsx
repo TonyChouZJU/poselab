@@ -31,6 +31,7 @@ import { Learning } from '../components/Learning'
 import '../styles/workbench.css'
 import '../styles/academy.css'
 import '../styles/reader.css'
+import '../styles/diagrams.css'
 
 const pages = {
   home: '课程总览',
@@ -47,8 +48,12 @@ const pageIcons = {
   notebook: NotebookPen,
 }
 type Page = keyof typeof pages
+const interfaceLesson = (id: Id) => id === 'vla' || id === 'world' || id === 'calibration'
 const current = () =>
-  ids.find((id) => location.hash === '#' + id) ??
+  ids.find(
+    (id) =>
+      location.hash === '#' + id || (interfaceLesson(id) && location.hash === '#' + id + '/interfaces'),
+  ) ??
   (Object.keys(pages) as Page[]).find((i) => location.hash === '#' + i) ??
   'home'
 const getId = (page: Id | Page): Id => (Object.hasOwn(pages, page) ? 'feedback' : (page as Id))
@@ -107,6 +112,7 @@ const searchIndex = ids.map((id) => {
   const title = [c.name, c.short, c.en, id].join(' ').toLowerCase()
   const topics = [
     c.desc,
+    interfaceLesson(id) ? 'VLA WAM 手眼标定 OpenVLA DreamZero 世界动作模型' : '',
     guides[id].story,
     guides[id].title,
     ...guides[id].symbols.map((s) => s[1]),
@@ -140,6 +146,12 @@ function App() {
   const [modal, setModal] = useState('')
   const [notes, note] = useState<Record<string, string>>(() => stored('notes', {}))
   const [unsaved, warn] = useState(false)
+  useEffect(() => {
+    if (interfaceLesson(id) && !hub && location.hash === '#' + id + '/interfaces') {
+      const el = document.getElementById(id + '/interfaces')
+      el?.scrollIntoView({ block: 'start' })
+    }
+  }, [id, hub])
   function writeNote(text: string) {
     const all = { ...notes, [id]: text }
     note(all)
@@ -151,6 +163,10 @@ function App() {
     function sync() {
       const target = current()
       select(target)
+      if (target === route && interfaceLesson(id) && location.hash === '#' + id + '/interfaces') {
+        document.getElementById(id + '/interfaces')?.scrollIntoView({ block: 'start' })
+        return
+      }
       update(initial(getId(target)))
       setModal('')
       open(false)
@@ -334,7 +350,14 @@ function App() {
                       {lesson.name}
                       <span>{lesson.en}</span>
                     </h1>
-                    <p>{guides[id].story}</p>
+                    <p>
+                      {guides[id].story}{' '}
+                      {interfaceLesson(id) && (
+                        <a className="toInterfaces" href={'#' + id + '/interfaces'}>
+                          VLA 和 WAM 还要标定吗？↘
+                        </a>
+                      )}
+                    </p>
                   </div>
                   <div className="paging">
                     <button

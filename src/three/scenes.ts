@@ -31,7 +31,6 @@ import {
   pinhole,
   depth,
   unproject,
-  handEye,
   grasp,
   constraints,
   deg,
@@ -199,24 +198,6 @@ export function drawLesson(parent: T.Group, id: Id, q: number[], showAxes: boole
     tube(parent, V(), p, 1.2, flat(red))
     mark(p, 'P', red)
     frame(rx(-90), 150)
-  } else if (id === 'calibration') {
-    const { left, right } = handEye(q)
-    for (const [m, color, name] of [
-      [left, cyan, 'AX'],
-      [right, amber, 'XB'],
-    ] as const) {
-      const g = camera(m, color, 0.85)
-      frame(m, 63, '', false)
-      for (let i = 0; i < 4; i++) {
-        const a = V(i % 2 ? 34 : -34, i > 1 ? 25 : -25, 60)
-        line(g, V(), a, color)
-        line(g, a, V(i % 2 ? -34 : 34, a.y, 60), color)
-        line(g, a, V(a.x, -a.y, 60), color)
-      }
-      mark(g.position, name, color, color === cyan ? -68 : 68, color === cyan ? -42 : 42)
-      line(parent, V(), g.position, color, 5)
-    }
-    frame(world, 70)
   } else if (id === 'grasp') {
     const [angle, , width, s] = q
     const { spread, cone, score } = grasp(q)

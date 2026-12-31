@@ -1,4 +1,5 @@
 import { isExperiment } from '../experiments'
+import { CaptureTabs, CaptureInfo, CalibrationPresets } from './Calibration'
 import { Experiment } from './Experiment'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -118,6 +119,7 @@ function Viewport({
   const [menu, setMenu] = useState('')
   const [full, setFull] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [mode, selectMode] = useState(2)
   const [view, setView] = useState(0)
   const layersText = ['地面网格', '坐标轴', '场景标注']
   useEffect(() => {
@@ -130,10 +132,12 @@ function Viewport({
     return () => viewer.current?.close()
   }, [])
   useEffect(() => {
-    if (!isExperiment(id)) viewer.current?.update(id, values, layers[0], layers[1], layers[2], focus)
-  }, [id, values, layers, focus])
+    if (!isExperiment(id))
+      viewer.current?.update(id, values, layers[0], layers[1], layers[2], focus, mode)
+  }, [id, values, layers, focus, mode])
   useEffect(() => {
     setView(0)
+    selectMode(2)
     setMenu('')
   }, [id])
   useEffect(() => {
@@ -152,7 +156,10 @@ function Viewport({
     viewer.current?.setView(i)
   }
   return (
-    <section className={'scene panel' + (full ? ' full' : '')} aria-label="3D 交互视图">
+    <section
+      className={'scene panel' + (id === 'calibration' ? ' calScene' : '') + (full ? ' full' : '')}
+      aria-label="3D 交互视图"
+    >
       <div className="viewport" ref={host} onPointerDown={() => setMenu('')}>
         <svg ref={overlay} aria-hidden="true" />
       </div>
@@ -193,14 +200,21 @@ function Viewport({
         </div>
       </div>
       {(id === 'depth' || id === 'camera') && <Sensor key={id} {...{ id, values, onPick }} />}
-      <div className="hint">
-        <Mouse size={15} />
-        拖动旋转
-        <span />
-        滚轮缩放
-        <span />
-        右键平移
-      </div>
+      {id === 'calibration' ? (
+        <>
+          <CaptureTabs mode={mode} select={selectMode} />
+          <CaptureInfo mode={mode} values={values} />
+        </>
+      ) : (
+        <div className="hint">
+          <Mouse size={15} />
+          拖动旋转
+          <span />
+          滚轮缩放
+          <span />
+          右键平移
+        </div>
+      )}
       <button
         className={'layers' + (menu === 'layers' ? ' on' : '')}
         title="图层设置"
@@ -331,6 +345,7 @@ export function Lab({
         prev = now
         update(
           lesson.params.map(([, min, max, , , step = 1], i) => {
+            if (id === 'calibration' && i < 2) return base[i]
             const [center, amplitude] =
               id === 'fk'
                 ? [
@@ -404,6 +419,7 @@ export function Lab({
             />
           ))}
         </div>
+        {id === 'calibration' && <CalibrationPresets values={values} change={set} />}
         {lesson.params.length < 5 && (
           <div className="experiment">
             <Activity size={16} />
