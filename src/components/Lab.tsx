@@ -106,12 +106,14 @@ function Sensor({ id, values, onPick }: Values & { onPick: (q: number[]) => void
     </div>
   )
 }
-function Viewport({
+import type { Sequence } from '../three/calibration'
+export function Viewport({
+  sequence,
   id,
   values,
   onPick,
   focus,
-}: Values & { onPick: (q: number[]) => void; focus: number }) {
+}: Values & { onPick: (q: number[]) => void; focus: number; sequence?: Sequence }) {
   const host = useRef<HTMLDivElement>(null)
   const overlay = useRef<SVGSVGElement>(null)
   const viewer = useRef<ReturnType<typeof makeViewer> | null>(null)
@@ -133,13 +135,13 @@ function Viewport({
   }, [])
   useEffect(() => {
     if (!isExperiment(id))
-      viewer.current?.update(id, values, layers[0], layers[1], layers[2], focus, mode)
-  }, [id, values, layers, focus, mode])
+      viewer.current?.update(id, values, layers[0], layers[1], layers[2], focus, mode, sequence)
+  }, [id, values, layers, focus, mode, sequence])
   useEffect(() => {
     setView(0)
     selectMode(2)
     setMenu('')
-  }, [id])
+  }, [id, sequence?.mode])
   useEffect(() => {
     function exit(e: KeyboardEvent) {
       if (e.key === 'Escape') {
@@ -157,7 +159,11 @@ function Viewport({
   }
   return (
     <section
-      className={'scene panel' + (id === 'calibration' ? ' calScene' : '') + (full ? ' full' : '')}
+      className={
+        'scene panel' +
+        (sequence ? ' rigScene' : id === 'calibration' ? ' calScene' : '') +
+        (full ? ' full' : '')
+      }
       aria-label="3D 交互视图"
     >
       <div className="viewport" ref={host} onPointerDown={() => setMenu('')}>
@@ -167,7 +173,7 @@ function Viewport({
       <div className="sceneHead">
         <h2>
           <Box />
-          3D 交互视图
+          {sequence ? '采集工位' : '3D 交互视图'}
         </h2>
         <div className="toolset">
           <button className="viewpick" onClick={() => setMenu(menu === 'view' ? '' : 'view')}>
@@ -200,7 +206,11 @@ function Viewport({
         </div>
       </div>
       {(id === 'depth' || id === 'camera') && <Sensor key={id} {...{ id, values, onPick }} />}
-      {id === 'calibration' ? (
+      {sequence ? (
+        <div className="rigCaption">
+          {sequence.mode === 'wrist' ? '青点 · 各帧相机光心' : '橙点 · 各帧棋盘中心'}
+        </div>
+      ) : id === 'calibration' ? (
         <>
           <CaptureTabs mode={mode} select={selectMode} />
           <CaptureInfo mode={mode} values={values} />

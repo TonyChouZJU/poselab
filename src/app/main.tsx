@@ -49,11 +49,17 @@ const pageIcons = {
 }
 type Page = keyof typeof pages
 const interfaceLesson = (id: Id) => id === 'vla' || id === 'world' || id === 'calibration'
+const anchor = (id: Id) => {
+  const name = location.hash.slice(1)
+  if (interfaceLesson(id) && name === id + '/interfaces') return name
+  if (
+    id === 'calibration' &&
+    ['calibration/theory', 'calibration/accuracy', 'calibration/opencv'].includes(name)
+  )
+    return name
+}
 const current = () =>
-  ids.find(
-    (id) =>
-      location.hash === '#' + id || (interfaceLesson(id) && location.hash === '#' + id + '/interfaces'),
-  ) ??
+  ids.find((id) => location.hash === '#' + id || !!anchor(id)) ??
   (Object.keys(pages) as Page[]).find((i) => location.hash === '#' + i) ??
   'home'
 const getId = (page: Id | Page): Id => (Object.hasOwn(pages, page) ? 'feedback' : (page as Id))
@@ -112,6 +118,7 @@ const searchIndex = ids.map((id) => {
   const title = [c.name, c.short, c.en, id].join(' ').toLowerCase()
   const topics = [
     c.desc,
+    id === 'calibration' ? 'OpenCV PnP 眼在手上 眼在手外 棋盘格 亚像素 手腕噪声 样本数量 六自由度' : '',
     interfaceLesson(id) ? 'VLA WAM 手眼标定 OpenVLA DreamZero 世界动作模型' : '',
     guides[id].story,
     guides[id].title,
@@ -126,6 +133,7 @@ const searchIndex = ids.map((id) => {
   return { id, title, topics }
 })
 function App() {
+  const handeyeRecord = useRef('')
   const [route, select] = useState(current)
   const id = getId(route)
   const hub = Object.hasOwn(pages, route) ? (route as Page) : null
@@ -147,10 +155,8 @@ function App() {
   const [notes, note] = useState<Record<string, string>>(() => stored('notes', {}))
   const [unsaved, warn] = useState(false)
   useEffect(() => {
-    if (interfaceLesson(id) && !hub && location.hash === '#' + id + '/interfaces') {
-      const el = document.getElementById(id + '/interfaces')
-      el?.scrollIntoView({ block: 'start' })
-    }
+    const key = anchor(id)
+    if (!hub && key) document.getElementById(key)?.scrollIntoView({ block: 'start' })
   }, [id, hub])
   function writeNote(text: string) {
     const all = { ...notes, [id]: text }
@@ -163,8 +169,9 @@ function App() {
     function sync() {
       const target = current()
       select(target)
-      if (target === route && interfaceLesson(id) && location.hash === '#' + id + '/interfaces') {
-        document.getElementById(id + '/interfaces')?.scrollIntoView({ block: 'start' })
+      const key = anchor(id)
+      if (target === route && key) {
+        document.getElementById(key)?.scrollIntoView({ block: 'start' })
         return
       }
       update(initial(getId(target)))
@@ -380,7 +387,7 @@ function App() {
                     )}
                   </div>
                 </header>
-                <Learning {...{ id, values, update }} />
+                <Learning {...{ id, values, update, handeyeRecord }} />
                 <footer>
                   <a href="#home">
                     <BookOpen size={16} />
@@ -441,7 +448,9 @@ function App() {
             className="noteAction"
             onClick={() =>
               writeNote(
-                (notes[id]?.trimEnd() ? notes[id].trimEnd() + '\n\n' : '') + labRecord(id, values),
+                (notes[id]?.trimEnd() ? notes[id].trimEnd() + '\n\n' : '') +
+                  (id === 'calibration' ? handeyeRecord.current + '\n双帧验证 · 眼在手上\n' : '') +
+                  labRecord(id, values),
               )
             }
           >

@@ -90,6 +90,47 @@ try {
     assert.equal(await page.locator('.legend').count(), course[id].params.length)
     await page.locator('.results .katex').first().waitFor()
     if (id === 'calibration') {
+      const lab = page.locator('.heLab')
+      const stages = lab.locator('.heStages button')
+      const scores = lab.locator('.heStats')
+      await page.waitForFunction(
+        () => document.querySelector<HTMLImageElement>('.heThumb img')?.naturalWidth === 640,
+      )
+      assert.match(await scores.innerText(), /2\.038 mm/)
+      await click('眼在手外')
+      assert.match(await scores.innerText(), /1\.917 mm/)
+      await click('学习笔记')
+      await click('插入当前参数与结果')
+      assert.match(await page.locator('textarea').inputValue(), /眼在手外[\s\S]*1\.917 mm/)
+      await page.locator('textarea').fill('')
+      await click('关闭')
+      await lab.locator('.viewport svg').getByText('固定相机').waitFor({ state: 'attached' })
+      await page.getByLabel('查看采集帧').press('ArrowRight')
+      assert.match(await lab.locator('.heScrub').innerText(), /第 2/)
+      await click('查看本帧角点')
+      await lab.locator('.heImage image').waitFor({ state: 'attached' })
+      await lab.locator('.heImage').click({ position: { x: 10, y: 10 } })
+      assert.doesNotMatch(await lab.locator('.heIndex').innerText(), /点 10 /)
+      await click('整数基线')
+      await stages.nth(2).click()
+      assert.equal(await lab.locator('.heImage line').count(), 35)
+      await stages.last().click()
+      await click('输入 F')
+      assert.match(await lab.locator('.heSolution').innerText(), /手腕 ← 基座/)
+      await click('理想无噪声')
+      assert.match(await scores.innerText(), /0\.000 mm/)
+      await click('加入测量噪声')
+      await click('单轴旋转')
+      assert.match(await lab.locator('.heWarn').last().innerText(), /不可观/)
+      await click('纯平移')
+      assert.match(await scores.innerText(), /—/)
+      await click('恢复默认')
+      await click('精度分析')
+      await page.locator('.heFactors button').nth(1).click()
+      await click('载入 24 帧')
+      assert.equal(await lab.getByRole('slider', { name: '采集帧数' }).inputValue(), '24')
+      await click('恢复默认')
+      await click('应用案例')
       const tabs = page.locator('.captureTabs button')
       assert.equal(await tabs.count(), 4)
       await tabs.nth(0).click()
@@ -140,7 +181,10 @@ try {
       assert.equal(await page.getByLabel('墙体所在列数值').inputValue(), '8')
     }
     await click('原理推导')
-    assert.equal(await page.locator('.step .katex').count(), 6)
+    if (id === 'calibration') {
+      assert.equal(await page.locator('.derivation .step').count(), 9)
+      assert((await page.locator('.step .katex').count()) >= 18)
+    } else assert.equal(await page.locator('.step .katex').count(), 6)
     const diagrams = page.locator('.diagram')
     const count = await diagrams.count()
     diagramCount += count
@@ -194,6 +238,17 @@ try {
     assert((await page.locator('.sources a').count()) >= 3)
     assert((await page.locator('.dictionary dt').count()) >= 4)
     if (course[id].group >= 5) assert.equal(await page.locator('.context a').count(), 2)
+    if (id === 'calibration') {
+      const download = page.waitForEvent('download')
+      await page.getByText('下载 OpenCV 脚本').click()
+      const py = await download
+      assert.equal(py.suggestedFilename(), 'handeye.py')
+      assert.equal(
+        await readFile(await py.path(), 'utf-8'),
+        await readFile(new URL('../examples/handeye/handeye.py', import.meta.url), 'utf-8'),
+      )
+      await py.delete()
+    }
     if (id === 'gradient') {
       const download = page.waitForEvent('download')
       await page.getByText('下载示例').click()

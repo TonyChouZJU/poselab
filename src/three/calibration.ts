@@ -1,3 +1,5 @@
+import type { Capture, Mode } from '../experiments/handeye/solve'
+export type Sequence = { mode: Mode; frame: Capture; samples: Capture[] }
 import * as T from 'three'
 import { chain, checker, corner, handEye, origin } from '../experiments/spatial'
 import {
@@ -24,6 +26,7 @@ export function calibrationScene(
   mode: number,
   showAxes: boolean,
   labels: boolean,
+  sequence?: Sequence,
 ) {
   const p = handEye(q)
   const marks: Mark[] = []
@@ -49,11 +52,14 @@ export function calibrationScene(
     const up = V(0, 0, 1)
       .addScaledVector(d, -d.z / d.lengthSq())
       .normalize()
+    const side = V(-d.y, d.x, 0).normalize()
+    const external = sequence?.mode === 'fixed'
+    const reach = sequence ? (external ? 275 : 365) : 290
     const elbow = shoulder
       .clone()
       .lerp(wrist, 0.5)
-      .addScaledVector(up, Math.sqrt(290 ** 2 - d.lengthSq() / 4))
-    const side = V(-d.y, d.x, 0).normalize()
+      .addScaledVector(external ? side : up, Math.sqrt(Math.max(0, reach ** 2 - d.lengthSq() / 4)))
+    bounds.push(elbow.clone().add(V(0, 0, 44)), wrist)
     for (const [a, b, r] of [
       [shoulder, elbow, 36],
       [elbow, wrist, 28],
@@ -89,17 +95,69 @@ export function calibrationScene(
   const { cols, rows, size } = checker
   const corners = [corner(0, 0), corner(cols, 0), corner(cols, rows), corner(0, rows)]
   function board() {
-    const g = group(parent, origin(p.target))
+    const target = sequence?.frame.board ?? p.target
+    const g = group(parent)
+    g.applyMatrix4(target)
     // The printed face is z=0 in board coordinates. Recess the backing to avoid z-fighting.
-    box(g, steel, cols * size + 16, rows * size + 16, 15.5, V(0, 0, -8.25))
+    box(g, steel, cols * size + 16, rows * size + 16, 15.5, V(0, 0, sequence ? 8.25 : -8.25))
     const tile = new T.PlaneGeometry(size, size)
     const chalk = flat(0xe1e8f2),
       ink = flat(0x273243)
     for (let u = 0; u < cols; u++)
       for (let v = 0; v < rows; v++)
-        surface(g, tile, (u + v) % 2 ? ink : chalk, corner(u + 0.5, v + 0.5))
-    frame(p.target, 52)
-    mark(corner(cols, 0).applyMatrix4(p.target), '固定板', boardColor, 60, 25)
+        surface(g, tile, (u + v + (sequence ? 1 : 0)) % 2 ? ink : chalk, corner(u + 0.5, v + 0.5))
+    frame(target, 52)
+    mark(
+      corner(cols, sequence ? rows : 0).applyMatrix4(target),
+      sequence?.mode === 'fixed' ? '随动板' : '固定板',
+      sequence ? amber : boardColor,
+      62,
+      27,
+    )
+  }
+  if (sequence) {
+    const fixed = sequence.mode === 'fixed'
+    const { G0: G, board: D, camera: C } = sequence.frame
+    arm(G, fixed ? amber : cyan)
+    board()
+    const wrist = origin(G),
+      eye = origin(C)
+    frame(C, 65)
+    frame(G, 52)
+    mark(eye, fixed ? '固定相机' : '腕部相机', cyan, -78, fixed ? -10 : 54)
+    mark(wrist, '手腕', 0xecf1ff, -74, fixed ? 20 : -42)
+    const camera = group(parent)
+    camera.applyMatrix4(C)
+    box(camera, solid(0x159bbb), 82, 54, 44, V(0, 0, -46), 6)
+    cyl(camera, dark, 23, 26, -13)
+    cyl(camera, flat(cyan), 17, 2, 0)
+    cyl(camera, steel, 12, 2, 1)
+    const body = V(0, 0, -48).applyMatrix4(C)
+    if (fixed) {
+      const pole = V(235, 225, body.z)
+      tube(parent, V(235, 225, 0), pole, 12, steel)
+      tube(parent, pole, body, 10, steel)
+      box(parent, dark, 70, 70, 14, V(235, 225, 7))
+      tube(parent, wrist, origin(D), 15, steel)
+      bounds.push(pole)
+    } else tube(parent, wrist, body, 9, steel)
+    bounds.push(V(-50, 0, 0), body.add(V(0, 0, 34)), eye)
+    const pts = corners.map((c) => c.clone().applyMatrix4(D))
+    pts.forEach((v, k) => {
+      line(parent, eye, v, cyan, 0, 0.75)
+      surface(parent, new T.BufferGeometry().setFromPoints([eye, v, pts[(k + 1) % 4]]), flat(cyan, 0.07))
+    })
+    bounds.push(...pts)
+    for (const shot of sequence.samples) {
+      const m = fixed ? shot.board : shot.camera
+      const col = fixed ? amber : cyan
+      const pos = origin(m)
+      bounds.push(pos)
+      if (shot === sequence.frame) continue
+      ball(parent, pos, 5, col)
+      line(parent, pos, V(0, 0, fixed ? -32 : 32).applyMatrix4(m), col, 0, 0.75)
+    }
+    return { marks, bounds }
   }
   function capture(i: boolean) {
     const [G, C, color, k] = i ? ([p.Gi, p.Ci, cyan, 'i'] as const) : ([p.Gj, p.Cj, amber, 'j'] as const)

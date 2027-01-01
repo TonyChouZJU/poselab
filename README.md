@@ -2,7 +2,7 @@
 
 [打开课程](https://tonychouzju.github.io/embodied-lab/) · [入门导读](https://tonychouzju.github.io/embodied-lab/#intro) · [数学速查](https://tonychouzju.github.io/embodied-lab/#notation) · [学习资料](https://tonychouzju.github.io/embodied-lab/#resources) · [综合实验](https://tonychouzju.github.io/embodied-lab/#placement)
 
-这套中文课程用 35 个交互实验讲解机器人如何观测、决策、执行与验证结果。先写下预测，改变一个参数，再用公式和曲线解释差异。页面在浏览器内完成计算，无需登录、后端、硬件或 API 密钥。
+这套中文课程用 35 个交互实验讲解机器人如何观测、决策、执行与验证结果。先写下预测，改变一个参数，再用公式和曲线解释差异。页面在浏览器内完成交互计算，手眼标定的图像观测与统计结果由 OpenCV 预先生成，无需登录、后端、硬件或 API 密钥。
 
 ## 第一次接触机器人
 
@@ -10,11 +10,19 @@
 
 每节从一个具体问题进入实验，切换 A/B 可载入两组参数。「原理推导」介绍必要的物理假设、符号、单位和中间步骤。「应用案例」解释数值变化并给出可自行思考的问题。「代码解读」提供可下载的 Python 示例、对应输出、页面模型和延伸资料。示例按固定数值复算关键步骤，浏览器滑杆控制的实验使用 TypeScript 实现。
 
+## 手眼标定与 OpenCV
+
+在[采集工位](https://tonychouzju.github.io/embodied-lab/#calibration)切换眼在手上和眼在手外。回放三维采集轨迹，点选棋盘的 35 个内角点，检查 PnP 重投影残差，再核对手腕位姿、OpenCV 的两组输入和最终的 4 × 4 矩阵。眼在手上求相机到手腕，眼在手外求相机到基座。
+
+- [九步推导](https://tonychouzju.github.io/embodied-lab/#calibration/theory)从亚像素角点的局部最小二乘、平面单应性和 PnP 推到 AX = XB、Park 旋转配准与平移方程的秩。
+- [精度分析](https://tonychouzju.github.io/embodied-lab/#calibration/accuracy)用 30 个随机种子分别改变姿态、帧数、角点噪声与手腕噪声。点击图表可载入第一轮的参数。模拟数据有真值，真实数据需另采独立验证姿态。
+- [代码解读](https://tonychouzju.github.io/embodied-lab/#calibration/opencv)给出当前参数的命令，可下载 Python 脚本。[采集格式和使用示例](examples/handeye/README.md)说明如何换成自己的图片、内参与同步位姿，并检查独立验证集。
+
 ## 在推导旁做实验
 
-15 节课的 17 幅二维图解与页首实验共享参数。图解中的滑杆可以直接修改算例，修改时自动暂停播放。视角用于看清空间关系，二维图用于拆开单个数学步骤。
+15 节课的 17 幅二维图解与相应实验共享参数。图解中的滑杆可以直接修改算例，修改时自动暂停播放。视角用于看清空间关系，二维图用于拆开单个数学步骤。
 
-- [手眼标定](https://tonychouzju.github.io/embodied-lab/#calibration)中，先对照采集 i 与 j 的棋盘投影，进入双帧重建比较同一板心，再到手腕 j 系中核对两条链给出的相机 i 位姿。展开「逐步比较两条变换链」可查看末端、观测、重建板、相对运动、方程两侧与残差矩阵。推导中的路径图说明左右乘顺序，弦长图解释为何 10 mm 安装偏差可引入 11.18 mm 平移残差。
+- [手眼标定](https://tonychouzju.github.io/embodied-lab/#calibration)的「应用案例」保留独立的眼在手上双帧实验。先对照采集 i 与 j 的棋盘投影，进入双帧重建比较同一板心，再到手腕 j 系中核对两条链给出的相机 i 位姿。展开「逐步比较两条变换链」可查看末端、观测、重建板、相对运动、方程两侧与残差矩阵。推导中的路径图说明左右乘顺序，弦长图解释为何 10 mm 安装偏差可引入 11.18 mm 平移残差。
 - [VLA 与 WAM 部署](https://tonychouzju.github.io/embodied-lab/#calibration/interfaces)中，对照 OpenVLA、DreamZero 的推理接口和两种几何定位流程。图像直接生成执行动作时可能无需显式输入手眼矩阵。从相机点云生成基座系抓取位姿时仍需可靠的坐标变换。
 - 在[逆运动学](https://tonychouzju.github.io/embodied-lab/#ik)中切换三角形的两组解，在[梯度下降](https://tonychouzju.github.io/embodied-lab/#gradient)中看切线和单步更新，在[验证阈值](https://tonychouzju.github.io/embodied-lab/#threshold)中切换混淆矩阵高亮区域，追踪精确率和召回率的分母。
 
@@ -69,7 +77,7 @@ npm run build:offline
 
 - 六轴正运动学是理想串联链，依次绕局部 Z、Y、Y、Z、Y、Z 轴旋转，各自沿旋转后的局部 Z 轴平移。模型不含关节间的自碰撞或动力学。
 - 工作空间与逆运动学采用平面 2R 模型。不可达时绘制最近构型及误差。雅可比实验采用平面 3R 的二维位置任务。
-- 针孔相机不含畸变，图像已配准，RGB-D 采用合成场景。手眼标定采用眼在手上配置。已知两次手腕位姿、真实安装关系和静止的 8 × 6 棋盘格位姿，合成两组板到相机的变换。格长 28 mm，板心为原点。机械臂连杆为示意。实验只验证 X 方向偏移和偏航角，不含图像角点检测、PnP 或实机六自由度求解。
+- 针孔相机不含畸变，图像已配准，RGB-D 采用合成场景。手眼标定的多帧实验覆盖两种安装方式。OpenCV 离线生成角点、各噪声档的 PnP 位姿和重复试验统计。浏览器对所选数据实时求解六自由度刚体变换。机器人连杆为示意，未建模运动学限位或碰撞。双帧实验仅检验给定估计的闭合残差。
 - 抓取评分为平面点接触下的启发式指标，障碍物与夹具使用圆形包络。真实机械臂执行前仍需全链路碰撞检测、标定和控制验证。
 - PD 实验使用 2 ms 半隐式欧拉积分，曲线每 10 ms 采样。摩擦实验假设对称双指、刚体和库仑静摩擦。A* 使用四邻域、单位代价与方形足迹。
 - 行为克隆使用一维正则回归，强化学习使用表格 Q-learning。扩散、世界模型、VLA 分别演示双峰分布得分、标量滚动规划和单轴量化接口。浏览器不加载大模型权重。案例数据为教学模拟，不能据此推断实机性能。
@@ -96,6 +104,6 @@ npm test
 npm run test:ui
 ```
 
-运行示例与单元测试需要 Python 3.8 或更新版本，无需额外安装 Python 包。单元测试会运行每节的 Python 示例、核对参考输出，并覆盖课程完整性、KaTeX、变换约定、运动学、投影与标定、控制、规划、策略学习和误差边界。浏览器测试使用断网的 Playwright 上下文加载单份 HTML，逐节检查公式、案例切换、思考题、矩阵括号、笔记导出与窄屏布局。默认浏览器路径为 `/usr/bin/chromium`，也可设置环境变量 `CHROMIUM_PATH`。
+35 个标准库示例与 npm 单元测试需要 Python 3.8 或更新版本。额外的 [OpenCV 标定脚本和独立测试](examples/handeye/README.md)使用 Python 3.12，依赖见该目录的 requirements.txt。单元测试会运行每节的 Python 示例、核对参考输出，并覆盖课程完整性、KaTeX、变换约定、运动学、投影与标定、控制、规划、策略学习和误差边界。浏览器测试使用断网的 Playwright 上下文加载单份 HTML，逐节检查公式、案例切换、思考题、矩阵括号、笔记导出与窄屏布局。默认浏览器路径为 `/usr/bin/chromium`，也可设置环境变量 `CHROMIUM_PATH`。
 
 `main` 保存源码。GitHub Pages 从 `gh-pages` 分支的根目录提供静态站点。更新时在测试通过后运行 `npm run build`，将 `dist/` 的内容同步到发布分支根目录，保留 `.nojekyll`，提交并推送发布分支。只推送 `main` 不会更新网页。

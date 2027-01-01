@@ -1,0 +1,592 @@
+.heLab,
+.heAccuracy,
+.hePair,
+.heCode {
+  font-variant-numeric: tabular-nums;
+}
+.heIntro,
+.heActions,
+.hePairHeading,
+.heScrub,
+.heIndex,
+.heStats,
+.heChoice,
+.heStages,
+.hePresets,
+.heRange span,
+.hePixelData span,
+.heInspectTitle {
+  display: flex;
+  align-items: center;
+}
+.heIntro,
+.heActions,
+.hePairHeading {
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.heIntro {
+  justify-content: flex-start;
+  margin: 0 0 15px;
+  gap: 20px;
+  color: var(--soft);
+}
+.heIntro b {
+  color: #dbedf9;
+  font-weight: 550;
+  display: inline-block;
+}
+.heChoice,
+.heStages,
+.heProfile div,
+.hePresets {
+  gap: 6px;
+}
+.heChoice {
+  flex-wrap: wrap;
+}
+.heChoice button,
+.heProfile button,
+.hePresets button,
+.heStages button {
+  padding: 8px 14px;
+  border-radius: 7px;
+  border: 1px solid #304057;
+  background: #182230;
+  color: #bdcada;
+  font-size: 13px;
+}
+.heChoice button:hover,
+.heStages button:hover,
+.heProfile button:hover,
+.hePresets button:hover {
+  background: #233349;
+  color: #fff;
+}
+.heChoice button[aria-pressed='true'],
+.heStages button[aria-pressed='true'],
+.heProfile button[aria-pressed='true'] {
+  color: var(--cyan);
+  background: #103241;
+  border-color: #27748a;
+}
+.heIntro .heChoice button {
+  font-size: 14px;
+  padding: 8px 22px;
+}
+.heGrid {
+  min-height: 508px;
+}
+.heBoard {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.heStages {
+  padding: 10px 13px;
+  border-bottom: 1px solid var(--line);
+}
+.heStages button {
+  flex: 1;
+  border-color: transparent;
+  background: transparent;
+  font-size: 14px;
+  white-space: nowrap;
+  padding-inline: 5px;
+}
+.heStages span {
+  font: 12px Jet;
+  color: var(--quiet);
+}
+.heStages [aria-pressed='true'] span {
+  color: inherit;
+}
+.heView {
+  position: relative;
+  flex: 1;
+  min-height: 386px;
+}
+.heBoard .rigScene:not(.full) {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.rigCaption {
+  position: absolute;
+  pointer-events: none;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  white-space: nowrap;
+  color: #cbdaee;
+  padding: 6px 10px;
+  background: #0c1421cf;
+  border-radius: 6px;
+}
+.heThumb {
+  position: absolute;
+  top: 62px;
+  right: 17px;
+  border-radius: 8px;
+  background: #131d2d;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border: 1px solid #354559;
+  overflow: hidden;
+  width: clamp(84px, 22%, 155px);
+  font-size: 12px;
+  color: #bdcada;
+  padding-bottom: 6px;
+}
+.heThumb:hover {
+  border-color: var(--cyan);
+}
+.heThumb img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4/3;
+}
+.heScrub {
+  padding: 10px 18px;
+  gap: 14px;
+  min-height: 52px;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+}
+.heScrub button,
+.heIndex button {
+  background: #1d2939;
+  border-radius: 6px;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  color: var(--cyan);
+}
+.heScrub input[type='range'] {
+  flex: 1;
+  min-width: 65px;
+  background: #364761;
+  margin: 0;
+}
+.heScrub span {
+  min-width: 82px;
+  text-align: right;
+  font-size: 13px;
+}
+.heControls {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 20px 17px;
+}
+.heControls .controlHead {
+  height: 55px;
+}
+.heProfile div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 8px;
+}
+.heProfile button,
+.hePresets button {
+  padding: 7px;
+}
+.hePresets button {
+  flex: auto;
+}
+.heRange span,
+.hePixelData span {
+  justify-content: space-between;
+  gap: 4px;
+}
+.heRange output {
+  font: 13px Jet;
+  color: var(--cyan);
+}
+.heRange input[type='range'] {
+  margin: 15px 0 5px;
+}
+.heControls p,
+.heInspect p {
+  font-size: 13px;
+  line-height: 1.75;
+  color: #b4c6db;
+}
+.heControls p {
+  padding: 10px 13px;
+  background: #192331;
+  border-radius: 7px;
+}
+.heControls p.heWarn,
+.heInspect .heWarn {
+  color: #ffc280;
+  background: #32271d;
+}
+.heStats {
+  margin-top: 14px;
+  gap: 15px;
+  padding: 18px 22px;
+  flex-wrap: wrap;
+}
+.heStats > div {
+  display: grid;
+  flex: auto;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.heStats strong {
+  font: 18px Jet;
+  color: #ebf5ff;
+}
+.heStats small {
+  font: 13px Jet;
+  color: var(--quiet);
+}
+.heStats button,
+.heJump {
+  color: var(--cyan);
+  font-size: 14px;
+}
+.heInspect {
+  display: flex;
+  justify-content: center;
+  flex: 1;
+  flex-direction: column;
+  min-height: 386px;
+  gap: 13px;
+  padding: 15px 20px;
+  min-width: 0;
+}
+.heInspection {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1.7fr) minmax(180px, 1fr);
+  gap: 22px;
+}
+.heInspectTitle {
+  gap: 10px;
+  color: #cbd9ec;
+  font-weight: 550;
+}
+.heInspectTitle svg {
+  color: var(--cyan);
+}
+.heImage {
+  display: block;
+  border-radius: 7px;
+  width: 100%;
+  max-width: 460px;
+  aspect-ratio: 4/3;
+  cursor: crosshair;
+  margin: auto;
+  touch-action: pan-y;
+}
+.heIndex {
+  justify-content: center;
+  gap: 15px;
+  margin-top: 10px;
+  color: #cadaee;
+  font-size: 13px;
+}
+.heIndex button {
+  width: 25px;
+  height: 25px;
+}
+.hePixelData {
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.hePixelData strong {
+  font: 13px Jet;
+  color: var(--cyan);
+}
+.heLoup {
+  width: 100%;
+  max-height: 130px;
+  background: #0b1119;
+  display: block;
+  border: 1px solid #293a4c;
+  border-radius: 7px;
+}
+.hePoseLine {
+  color: #bad8ec;
+  background: #132131;
+  padding: 10px 12px;
+  border-radius: 7px;
+  line-height: 1.7;
+  font-size: 13px;
+}
+.heSolution strong {
+  margin-top: 5px;
+  font-weight: 550;
+}
+.heSolution .math,
+.heAccuracy .math {
+  padding: 12px;
+  background: #0c131c;
+  border-radius: 8px;
+  border: 1px solid #253346;
+  margin: 0;
+}
+.heSolution .math {
+  min-height: 140px;
+}
+.heTable {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin: 15px 0 20px;
+}
+.heTable th,
+.heTable td {
+  padding: 11px;
+  border-bottom: 1px solid var(--line);
+  color: #c7d4e3;
+  line-height: 1.65;
+}
+.heTable th {
+  font-weight: 550;
+  white-space: nowrap;
+  color: #e4eefb;
+}
+.heTable thead th {
+  background: #182535;
+  color: var(--cyan);
+}
+.heJump {
+  margin: 0 0 16px;
+}
+.heBridge,
+.heStudy {
+  background: #152334;
+  border-left: 3px solid #3097ad;
+  border-radius: 4px;
+  padding: 12px 16px;
+}
+.hePair {
+  margin: 25px 0;
+}
+.hePairHeading .switches {
+  margin-left: 0;
+}
+.hePair p {
+  line-height: 1.85;
+  color: var(--soft);
+  margin: 10px 0 15px;
+}
+.heAccuracy {
+  margin: 20px 0;
+}
+.heFactors {
+  margin: 18px 0 12px;
+}
+.hePlot {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #0d141f;
+}
+.hePlot > div,
+.hePlot button {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  align-items: center;
+  grid-template-columns: 130px 1fr 82px 82px;
+  padding: 12px;
+  gap: 14px;
+  font-size: 14px;
+}
+.hePlot > div {
+  color: var(--quiet);
+  font-size: 13px;
+}
+.hePlot button {
+  border-top: 1px solid #202e3d;
+  color: #d7e2ee;
+}
+.hePlot button:hover {
+  background: #172536;
+  color: white;
+}
+.hePlot span:nth-last-child(-n + 2) {
+  text-align: right;
+}
+.hePlot button span:nth-last-child(-n + 2) {
+  font: 14px Jet;
+}
+.hePlot button span:nth-last-child(2) {
+  color: var(--cyan);
+}
+.heBar {
+  height: 12px;
+  position: relative;
+  background: #172436;
+  border-radius: 3px;
+}
+.heBar b,
+.heBar i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--cyan);
+}
+.heBar i {
+  height: 2px;
+  top: 5px;
+  background: #fdba72;
+}
+.heBar i:after {
+  position: absolute;
+  content: '';
+  right: 0;
+  top: -4px;
+  height: 10px;
+  width: 2px;
+  background: inherit;
+}
+.heAccuracy h3,
+.heCode h3 {
+  margin-top: 25px;
+}
+.heCode .heChoice {
+  margin: 18px 0 10px;
+}
+.heCode pre {
+  max-height: 490px;
+  overflow: auto;
+}
+@container (max-width:560px) {
+  .heStages {
+    gap: 3px;
+    padding: 8px;
+  }
+  .heStages button {
+    padding: 7px 3px;
+    font-size: 13px;
+  }
+  .heStages span {
+    display: none;
+  }
+  .heInspection {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .heImage {
+    max-width: 310px;
+  }
+  .heInspect {
+    padding: 15px;
+  }
+  .heLoup {
+    max-height: 96px;
+  }
+  .heChoice button {
+    padding: 7px 10px;
+  }
+  .heThumb {
+    top: 56px;
+    right: 9px;
+  }
+}
+@media (max-width: 760px) {
+  .heGrid {
+    display: flex;
+    flex-direction: column;
+  }
+  .heIntro {
+    gap: 9px;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .heIntro .heChoice {
+    width: 100%;
+  }
+  .heIntro button {
+    flex: auto;
+  }
+  .heStats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    padding: 14px;
+  }
+  .heStats button {
+    grid-column: 1/-1;
+  }
+  .heControls {
+    gap: 14px;
+  }
+  .heTable th,
+  .heTable td {
+    padding: 8px 5px;
+    font-size: 13px;
+  }
+  .hePlot {
+    padding: 6px 4px;
+  }
+  .hePlot > div,
+  .hePlot button {
+    grid-template-columns: 80px 1fr 53px 53px;
+    gap: 4px;
+    font-size: 12px;
+    padding: 10px 3px;
+  }
+  .hePlot button span:nth-last-child(-n + 2) {
+    font-size: 12px;
+  }
+  .hePlot > div span:nth-child(2) {
+    font-size: 0;
+  }
+  .hePlot > div span:nth-child(2):after {
+    content: '误差';
+    font-size: 12px;
+  }
+  .heAccuracy button:not(.hePlot button),
+  .heCode .heChoice button {
+    font-size: 12px;
+    padding: 7px 8px;
+  }
+  .handEyeLesson .inPage {
+    justify-content: space-between;
+    gap: 4px;
+    overflow-x: auto;
+  }
+  .handEyeLesson .inPage button {
+    font-size: 13px;
+  }
+  .handEyeLesson .inPage svg {
+    display: none;
+  }
+}
+@media (max-width: 385px) {
+  .handEyeLesson .inPage button {
+    font-size: 12px;
+  }
+  .hePlot > div,
+  .hePlot button {
+    grid-template-columns: 60px 1fr 50px 50px;
+  }
+}
+@media (max-width: 760px) {
+  .handEyeLesson .walkthrough {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .handEyeLesson .step .math,
+  .handEyeLesson .heAccuracy .math {
+    font-size: clamp(12px, 3.45vw, 14px);
+    padding: 14px 6px;
+  }
+}

@@ -288,7 +288,7 @@ export const spatial = {
     icon: ScanLine,
     name: '手眼标定',
     en: 'Hand–Eye Calibration',
-    desc: '从两次观测推导 AX = XB，判断 VLA 与 WAM 部署何时需要相机外参。',
+    desc: '眼在手上与眼在手外，OpenCV 棋盘格、角点检测、PnP、Park 六自由度手眼标定、采集姿态、测量噪声及精度分析。',
     control: '手眼估计与采集',
     params: [
       ['估计偏移 X', 0, 150, 115, 'mm'],
@@ -304,12 +304,12 @@ export const spatial = {
       [
         '消去标定板位姿',
         '用两次观测消去未知的板位姿。A 把手腕 i 系的坐标换到手腕 j 系，B 把相机 i 系的坐标换到相机 j 系。选一个在相机 i 系表示的点，两条路径都要给出它在手腕 j 系的同一坐标。',
-        'A=G_j^{-1}G_i,\\qquad B=H_j H_i^{-1},\\qquad AX=XB',
+        '\\begin{gathered}A=G_j^{-1}G_i,\\quad B=H_j H_i^{-1}\\\\[4pt]AX=XB\\end{gathered}',
       ],
       [
         '比较残差',
         '把 AX 当作参考，求它到 XB 的相对变换 E。理想情形下 E 是单位矩阵。平移列的长度是两条链给出的相机原点距离，旋转块的迹给出最小转角。双帧重建比较的是板心，换了参考点，转动造成的位移也会变。',
-        'E=(AX)^{-1}XB,\\quad e_t=\\|t_E\\|,\\quad e_R=\\arccos((\\operatorname{tr}R_E-1)/2)',
+        '\\begin{gathered}E=(AX)^{-1}XB,\\quad e_t=\\|t_E\\|\\\\[4pt] e_R=\\arccos((\\operatorname{tr}R_E-1)/2)\\end{gathered}',
       ],
     ],
     task: '先对照两次采集，再看双帧重建。代入真值后多估 10 mm，播放演示，观察板心距离随姿态怎样变化。',

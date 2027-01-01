@@ -4,13 +4,13 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import type { SpatialId as Id } from '../curriculum'
 import { V, group, disposeTree, type Mark } from './geometry'
 import { buildArm } from './robot'
-import { calibrationScene } from './calibration'
+import { calibrationScene, type Sequence } from './calibration'
 import { drawLesson } from './scenes'
 import { forward, origin } from '../experiments/spatial'
 
 export const coverPose = [30, -24, 112, 0, 77, 18]
 export const views = ['默认视角', '正视图', '侧视图', '俯视图']
-const cameraFor = (id: Id, closure = false) => {
+const cameraFor = (id: Id, closure = false, rig?: Sequence['mode']) => {
   switch (id) {
     case 'fk':
       return { center: V(42, 28, 276), height: 790, eye: V(0.76, -0.64, 0.43) }
@@ -24,6 +24,12 @@ const cameraFor = (id: Id, closure = false) => {
     case 'depth':
       return { center: V(0, 720, 0), height: 1310, eye: V(0.55, -1, 0.35) }
     case 'calibration':
+      if (rig)
+        return {
+          center: V(185, 0, rig === 'fixed' ? 332 : 290),
+          height: rig === 'fixed' ? 915 : 867,
+          eye: V(0.52, -1, 0.48),
+        }
       return closure
         ? { center: V(-30, 60, 30), height: 450, eye: V(0.55, -1, 0.72) }
         : { center: V(205, 0, 169), height: 715, eye: V(0.73, -1, 0.68) }
@@ -130,6 +136,7 @@ export function makeViewer(host: HTMLDivElement, overlay: SVGSVGElement, cover =
   const move = buildArm(robot)
   let marks: Mark[] = []
   let anchors: T.Vector3[] = []
+  let rig: Sequence['mode'] | undefined
   let manualView = false,
     closure = false
   let id: Id = 'fk',
@@ -202,7 +209,7 @@ export function makeViewer(host: HTMLDivElement, overlay: SVGSVGElement, cover =
   // Once a learner pans, rotates or zooms, leave the camera under their control.
   function fitScene() {
     if (cover || !['fk', 'calibration'].includes(id) || manualView || !anchors.length) return
-    const { height: h } = cameraFor(id, closure)
+    const { height: h } = cameraFor(id, closure, rig)
     const back = V(0, 0, 1).applyQuaternion(cam.quaternion)
     const inverse = cam.quaternion.clone().invert()
     const tangent = Math.tan((cam.fov * Math.PI) / 360)
@@ -226,7 +233,7 @@ export function makeViewer(host: HTMLDivElement, overlay: SVGSVGElement, cover =
       eye,
     } = cover
       ? { center: V(70, 40, 270), height: 753, eye: V(0.72, -0.75, 0.44) }
-      : cameraFor(id, closure)
+      : cameraFor(id, closure, rig)
     const dir = [eye, V(0, -1, 0), V(1, 0, 0), V(0, -0.00001, 1)][index]
     const distance = (h * fitFactor()) / (2 * Math.tan((cam.fov * Math.PI) / 360))
     cam.position.copy(center).addScaledVector(dir.normalize(), distance)
@@ -274,9 +281,11 @@ export function makeViewer(host: HTMLDivElement, overlay: SVGSVGElement, cover =
       labels: boolean,
       focus: number,
       captureMode = 2,
+      sequence?: Sequence,
     ) {
-      const nextClosure = next === 'calibration' && captureMode === 3
-      const changed = id !== next || nextClosure !== closure
+      const nextClosure = !sequence && next === 'calibration' && captureMode === 3
+      const changed = id !== next || nextClosure !== closure || rig !== sequence?.mode
+      rig = sequence?.mode
       closure = nextClosure
       id = next
       grid.visible = showGrid
@@ -289,7 +298,7 @@ export function makeViewer(host: HTMLDivElement, overlay: SVGSVGElement, cover =
         marks = move(values, showAxes, labels, focus)
         if (!changed) fitScene()
       } else if (id === 'calibration') {
-        const setup = calibrationScene(model, values, captureMode, showAxes, labels)
+        const setup = calibrationScene(model, values, captureMode, showAxes, labels, sequence)
         marks = setup.marks
         anchors = setup.bounds
         if (!changed) fitScene()

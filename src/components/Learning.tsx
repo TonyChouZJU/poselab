@@ -1,9 +1,16 @@
+import { type ReactNode, type RefObject, Fragment } from 'react'
+import { HandEyeSession } from './handeye/Session'
+import { Workbench } from './handeye/Workbench'
+import { Accuracy } from './handeye/Accuracy'
+import { BeforePair, AfterPair, OpenCVCode } from './handeye/Guide'
+import '../styles/handeye.css'
 import { resources, upstream } from '../curriculum/resources'
 import { context } from '../curriculum/guides/context'
 import { guides } from '../curriculum/guides'
 import { course, type Id } from '../curriculum'
 import { useState, useRef, useEffect, memo, useCallback } from 'react'
 import {
+  ChartNoAxesCombined,
   BookOpen,
   Check,
   ChevronDown,
@@ -129,11 +136,16 @@ function Source({ id }: { id: Id }) {
   const src = upstream[id]
   const links = [...(src ? [src] : []), ...resources(id).filter((row) => row[1] !== src?.[1])]
   return (
-    <section className="panel article reader source" data-chapter="3">
+    <section
+      className="panel article reader source"
+      id={id === 'calibration' ? 'calibration/opencv' : undefined}
+      data-chapter="3"
+    >
       <h2>
         <Code2 />
         代码解读
       </h2>
+      {id === 'calibration' && <OpenCVCode />}
       <p>{g.read}</p>
       <div className="codeBox">
         <div>
@@ -176,7 +188,15 @@ function Source({ id }: { id: Id }) {
     </section>
   )
 }
-const Explanation = memo(function Explanation({ id, apply }: { id: Id; apply: (i: number) => void }) {
+const Explanation = memo(function Explanation({
+  id,
+  apply,
+  children,
+}: {
+  id: Id
+  apply: (i: number) => void
+  children?: ReactNode
+}) {
   const lesson = course[id],
     g = guides[id]
   const related = context[id]
@@ -184,16 +204,21 @@ const Explanation = memo(function Explanation({ id, apply }: { id: Id; apply: (i
   const [answer, choose] = useState(-1)
   return (
     <>
-      <div className="walkthrough" data-chapter="1">
+      <div
+        className="walkthrough"
+        id={id === 'calibration' ? 'calibration/theory' : undefined}
+        data-chapter="1"
+      >
         <div className="panel article reader derivation">
           <h2>
             <Sigma />
             原理与推导
           </h2>
+          {id === 'calibration' && <BeforePair />}
           {lesson.theory.map(([name, body, s], i) => (
             <section className="step" key={name}>
               <h3>
-                <span>0{i + 1}</span>
+                <span>0{i + (id === 'calibration' ? 4 : 1)}</span>
                 {name}
               </h3>
               <p>{body}</p>
@@ -203,6 +228,7 @@ const Explanation = memo(function Explanation({ id, apply }: { id: Id; apply: (i
               <Diagram id={id} step={i} />
             </section>
           ))}
+          {id === 'calibration' && <AfterPair />}
           {(id === 'vla' || id === 'world' || id === 'calibration') && <Deployment id={id} />}
         </div>
         <div className="panel glossaryBox">
@@ -216,7 +242,11 @@ const Explanation = memo(function Explanation({ id, apply }: { id: Id; apply: (i
           </a>
         </div>
       </div>
-      <section className="panel article reader scenario" data-chapter="2">
+      {children}
+      <section
+        className="panel article reader scenario"
+        data-chapter={id === 'calibration' ? undefined : 2}
+      >
         <h2>
           <Lightbulb />
           {g.title}
@@ -289,12 +319,14 @@ function Samples({ threshold }: { threshold: number }) {
     </div>
   )
 }
-const sections = ['交互实验', '原理推导', '应用案例', '代码解读']
+const sections = ['交互实验', '原理推导', '应用案例', '代码解读', '精度分析']
 export function Learning({
+  handeyeRecord,
   id,
   values,
   update,
 }: {
+  handeyeRecord: RefObject<string>
   id: Id
   values: number[]
   update: (v: number[]) => void
@@ -314,7 +346,7 @@ export function Learning({
     (i: number) => {
       bump((n) => n + 1)
       update([...guides[id].cases[i].values])
-      jump(0)
+      jump(id === 'calibration' ? 2 : 0)
     },
     [id, update, jump],
   )
@@ -325,7 +357,7 @@ export function Learning({
       const top = main.getBoundingClientRect().top + 90
       let next = 0
       for (let i = 1; i < sections.length; i++)
-        if (sections[i].getBoundingClientRect().top <= top) next = i
+        if (sections[i].getBoundingClientRect().top <= top) next = Number(sections[i].dataset.chapter)
       if (main.scrollTop + main.clientHeight >= main.scrollHeight - 3) next = 3
       select(next)
     }
@@ -333,69 +365,101 @@ export function Learning({
     main.addEventListener('scroll', read, { passive: true })
     return () => main.removeEventListener('scroll', read)
   }, [id])
-  return (
-    <div className="lessonBody" ref={root}>
-      <div className="tabs inPage">
-        {[FlaskConical, Sigma, BookOpen, Code2].map((Icon, i) => (
-          <button
-            key={i}
-            className={active === i ? 'selected' : ''}
-            aria-current={active === i ? 'location' : undefined}
-            onClick={() => jump(i)}
-          >
-            <Icon />
-            {sections[i]}
-          </button>
-        ))}
-        <div className="switches">
-          <MousePointer2 size={14} />
-          对照实验
-          {g.cases.map((_, i) => (
-            <button
-              key={i}
-              aria-label={'切换实验 ' + 'AB'[i]}
-              aria-pressed={selected === i}
-              onClick={() => apply(i)}
-            >
-              {'AB'[i]}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div data-chapter="0">
-        <Lab {...{ id, values, update, revision }} />
-        {id === 'threshold' && <Samples threshold={values[0]} />}
-        {selected >= 0 && (
-          <div className="caseInfo">
-            <b>实验 {'AB'[selected]}</b>
-            <p>{g.cases[selected].text}</p>
-          </div>
-        )}
-        <section className="panel learning">
-          <div className="resultHead">
-            <h2>
-              <Sigma />
-              实时计算
-            </h2>
-            <button onClick={() => jump(1)}>
-              查看推导与符号 <ChevronDown size={14} />
-            </button>
-          </div>
-          <Results key={id} {...{ id, values }} />
-        </section>
-      </div>
-      <DiagramContext.Provider
-        value={{
-          id,
-          values,
-          change: (next) => {
-            bump((n) => n + 1)
-            update(next)
-          },
-        }}
-      >
-        <Explanation key={id} id={id} apply={apply} />
-      </DiagramContext.Provider>
+  const calibration = id === 'calibration'
+  const Wrapper = calibration ? HandEyeSession : Fragment
+  const switches = (
+    <div className="switches">
+      <MousePointer2 size={14} />
+      对照实验
+      {g.cases.map((_, i) => (
+        <button
+          key={i}
+          aria-label={'切换实验 ' + 'AB'[i]}
+          aria-pressed={selected === i}
+          onClick={() => apply(i)}
+        >
+          {'AB'[i]}
+        </button>
+      ))}
     </div>
+  )
+  const experiment = (
+    <div>
+      <Lab {...{ id, values, update, revision }} />
+      {id === 'threshold' && <Samples threshold={values[0]} />}
+      {selected >= 0 && (
+        <div className="caseInfo">
+          <b>实验 {'AB'[selected]}</b>
+          <p>{g.cases[selected].text}</p>
+        </div>
+      )}
+      <section className="panel learning">
+        <div className="resultHead">
+          <h2>
+            <Sigma />
+            实时计算
+          </h2>
+          <button onClick={() => jump(1)}>
+            查看推导与符号 <ChevronDown size={14} />
+          </button>
+        </div>
+        <Results key={id} {...{ id, values }} />
+      </section>
+    </div>
+  )
+  return (
+    <Wrapper>
+      <div className={'lessonBody' + (calibration ? ' handEyeLesson' : '')} ref={root}>
+        <div className="tabs inPage">
+          {(calibration ? [0, 1, 4, 2, 3] : [0, 1, 2, 3]).map((i) => {
+            const Icon = [FlaskConical, Sigma, BookOpen, Code2, ChartNoAxesCombined][i]
+            return (
+              <button
+                key={i}
+                className={active === i ? 'selected' : ''}
+                aria-current={active === i ? 'location' : undefined}
+                onClick={() => jump(i)}
+              >
+                <Icon />
+                {sections[i]}
+              </button>
+            )
+          })}
+          {!calibration && switches}
+        </div>
+        <div data-chapter="0">
+          {calibration ? <Workbench record={handeyeRecord} jump={() => jump(4)} /> : experiment}
+        </div>
+        <DiagramContext.Provider
+          value={{
+            id,
+            values,
+            change: (next) => {
+              bump((n) => n + 1)
+              update(next)
+            },
+          }}
+        >
+          <Explanation key={id} id={id} apply={apply}>
+            {calibration && (
+              <>
+                <Accuracy jump={() => jump(0)} />
+                <section className="hePair" data-chapter="2">
+                  <div className="hePairHeading">
+                    <h2>双帧验证 · 眼在手上</h2>
+                    {switches}
+                  </div>
+                  <p>
+                    这是独立的两帧算例，对应推导
+                    04–06。固定其余四个自由度，专门观察一个安装偏移或偏航误差如何影响闭合残差。参数与上方多帧求解分开。
+                  </p>
+                  {experiment}
+                </section>
+              </>
+            )}
+          </Explanation>
+        </DiagramContext.Provider>
+      </div>
+    </Wrapper>
   )
 }
