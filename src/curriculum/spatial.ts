@@ -151,7 +151,7 @@ export const spatial = {
       [
         '定义局部运动',
         '基坐标系的 Z 轴竖直向上。模型有六个转动关节，依次绕各自的局部 Z、Y、Y、Z、Y、Z 轴旋转，每次旋转后沿新的局部 Z 轴平移。计算时角度转换为弧度。',
-        '{}^{i-1}T_i=R_{a_i}(\\theta_i)\\,T_z(d_i),\\qquad d=(190,350,245,115,76,136)\\;\\mathrm{mm}',
+        '\\begin{gathered}{}^{i-1}T_i=R_{a_i}(\\theta_i)\\,T_z(d_i)\\\\ d=(190,350,245,115,76,136)\\;\\mathrm{mm}\\end{gathered}',
       ],
       [
         '沿运动链逐级相乘',
@@ -194,7 +194,7 @@ export const spatial = {
       [
         '两组解',
         '当 |c₂| < 1 时，选择正负号会得到不同的肘部构型。atan2 保留象限信息。',
-        '\\theta_2=\\pm\\arccos c_2,\\quad\\theta_1=\\operatorname{atan2}(y,x)-\\operatorname{atan2}(L_2\\sin\\theta_2,L_1+L_2c_2)',
+        '\\begin{gathered}\\theta_2=\\pm\\arccos c_2,\\quad \\gamma=\\operatorname{atan2}(y,x)\\\\ \\beta=\\operatorname{atan2}(L_2\\sin\\theta_2,L_1+L_2c_2)\\\\ \\theta_1=\\gamma-\\beta\\end{gathered}',
       ],
       [
         '检验可达性',
@@ -232,7 +232,7 @@ export const spatial = {
       [
         '冗余自由度',
         '只控制平面位置时，常规构型有一个冗余自由度。用 Moore–Penrose 伪逆求最小范数解，叠加零空间项后瞬时末端速度不变。',
-        '\\dot q=J^+\\dot p+(I-J^+J)z,\\quad\\dim\\ker J=3-\\operatorname{rank}J',
+        '\\begin{gathered}\\dot q=J^+\\dot p+(I-J^+J)z\\\\ \\dim\\ker J=3-\\operatorname{rank}J\\end{gathered}',
       ],
     ],
     task: '保持第一关节不变，把第二、第三关节逐一调至 0°，观察速度椭圆和可操作度。',

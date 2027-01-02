@@ -1,4 +1,8 @@
 import { type ReactNode, type RefObject, Fragment } from 'react'
+import { isFoundation } from '../experiments/foundations'
+import { Scope } from './foundations/Session'
+import { Factors, StudyLink } from './foundations/Factors'
+import { Extension, StudyCode } from './foundations/Guide'
 import { HandEyeSession } from './handeye/Session'
 import { Workbench } from './handeye/Workbench'
 import { Accuracy } from './handeye/Accuracy'
@@ -133,12 +137,13 @@ function experimentUrl(id: Id) {
 }
 function Source({ id }: { id: Id }) {
   const g = guides[id]
+  const short = id + (isFoundation(id) ? '_basic' : '') + '.py'
   const src = upstream[id]
   const links = [...(src ? [src] : []), ...resources(id).filter((row) => row[1] !== src?.[1])]
   return (
     <section
       className="panel article reader source"
-      id={id === 'calibration' ? 'calibration/opencv' : undefined}
+      id={id === 'calibration' ? 'calibration/opencv' : isFoundation(id) ? id + '/python' : undefined}
       data-chapter="3"
     >
       <h2>
@@ -146,12 +151,13 @@ function Source({ id }: { id: Id }) {
         代码解读
       </h2>
       {id === 'calibration' && <OpenCVCode />}
+      {isFoundation(id) && <StudyCode />}
       <p>{g.read}</p>
       <div className="codeBox">
         <div>
-          <b>Python 3 · {id}.py</b>
+          <b>Python 3 · {short}</b>
           <a
-            download={id + '.py'}
+            download={short}
             href={
               'data:text/x-python;charset=utf-8,' +
               encodeURIComponent('# ' + g.title + '\n' + g.python + '\n')
@@ -169,7 +175,7 @@ function Source({ id }: { id: Id }) {
       </div>
       <p className="footnote">
         示例按案例中的固定数值复算关键步骤，仅用 Python 标准库。下载后在终端运行{' '}
-        <code>python3 {id}.py</code>。
+        <code>python3 {short}</code>。
       </p>
       <h3>对照源码与资料</h3>
       <div className="sources">
@@ -206,7 +212,7 @@ const Explanation = memo(function Explanation({
     <>
       <div
         className="walkthrough"
-        id={id === 'calibration' ? 'calibration/theory' : undefined}
+        id={id === 'calibration' || isFoundation(id) ? id + '/theory' : undefined}
         data-chapter="1"
       >
         <div className="panel article reader derivation">
@@ -215,10 +221,11 @@ const Explanation = memo(function Explanation({
             原理与推导
           </h2>
           {id === 'calibration' && <BeforePair />}
+          {isFoundation(id) && <Extension intro />}
           {lesson.theory.map(([name, body, s], i) => (
             <section className="step" key={name}>
               <h3>
-                <span>0{i + (id === 'calibration' ? 4 : 1)}</span>
+                <span>0{i + (id === 'calibration' ? 4 : isFoundation(id) ? 2 : 1)}</span>
                 {name}
               </h3>
               <p>{body}</p>
@@ -229,6 +236,7 @@ const Explanation = memo(function Explanation({
             </section>
           ))}
           {id === 'calibration' && <AfterPair />}
+          {isFoundation(id) && <Extension />}
           {(id === 'vla' || id === 'world' || id === 'calibration') && <Deployment id={id} />}
         </div>
         <div className="panel glossaryBox">
@@ -337,6 +345,7 @@ export function Learning({
   const g = guides[id]
   const selected = g.cases.findIndex((c) => c.values.every((v, i) => values[i] === v))
   const jump = useCallback((i: number) => {
+    if (i !== 0) bump((n) => n + 1)
     root.current
       ?.querySelector<HTMLElement>('[data-chapter="' + i + '"]')
       ?.scrollIntoView({ block: 'start' })
@@ -365,6 +374,7 @@ export function Learning({
     main.addEventListener('scroll', read, { passive: true })
     return () => main.removeEventListener('scroll', read)
   }, [id])
+  const base = isFoundation(id)
   const calibration = id === 'calibration'
   const Wrapper = calibration ? HandEyeSession : Fragment
   const switches = (
@@ -393,6 +403,7 @@ export function Learning({
           <p>{g.cases[selected].text}</p>
         </div>
       )}
+      {base && <StudyLink jump={jump} />}
       <section className="panel learning">
         <div className="resultHead">
           <h2>
@@ -409,9 +420,12 @@ export function Learning({
   )
   return (
     <Wrapper>
-      <div className={'lessonBody' + (calibration ? ' handEyeLesson' : '')} ref={root}>
+      <div
+        className={'lessonBody' + (calibration ? ' handEyeLesson' : base ? ' foundationLesson' : '')}
+        ref={root}
+      >
         <div className="tabs inPage">
-          {(calibration ? [0, 1, 4, 2, 3] : [0, 1, 2, 3]).map((i) => {
+          {(calibration || base ? [0, 1, 4, 2, 3] : [0, 1, 2, 3]).map((i) => {
             const Icon = [FlaskConical, Sigma, BookOpen, Code2, ChartNoAxesCombined][i]
             return (
               <button
@@ -421,14 +435,11 @@ export function Learning({
                 onClick={() => jump(i)}
               >
                 <Icon />
-                {sections[i]}
+                {i === 4 && base ? '影响因素' : sections[i]}
               </button>
             )
           })}
           {!calibration && switches}
-        </div>
-        <div data-chapter="0">
-          {calibration ? <Workbench record={handeyeRecord} jump={() => jump(4)} /> : experiment}
         </div>
         <DiagramContext.Provider
           value={{
@@ -440,24 +451,30 @@ export function Learning({
             },
           }}
         >
-          <Explanation key={id} id={id} apply={apply}>
-            {calibration && (
-              <>
-                <Accuracy jump={() => jump(0)} />
-                <section className="hePair" data-chapter="2">
-                  <div className="hePairHeading">
-                    <h2>双帧验证 · 眼在手上</h2>
-                    {switches}
-                  </div>
-                  <p>
-                    这是独立的两帧算例，对应推导
-                    04–06。固定其余四个自由度，专门观察一个安装偏移或偏航误差如何影响闭合残差。参数与上方多帧求解分开。
-                  </p>
-                  {experiment}
-                </section>
-              </>
-            )}
-          </Explanation>
+          <Scope record={handeyeRecord}>
+            <div data-chapter="0">
+              {calibration ? <Workbench record={handeyeRecord} jump={() => jump(4)} /> : experiment}
+            </div>
+            <Explanation key={id} id={id} apply={apply}>
+              {base && <Factors jump={jump} />}
+              {calibration && (
+                <>
+                  <Accuracy jump={() => jump(0)} />
+                  <section className="hePair" data-chapter="2">
+                    <div className="hePairHeading">
+                      <h2>双帧验证 · 眼在手上</h2>
+                      {switches}
+                    </div>
+                    <p>
+                      这是独立的两帧算例，对应推导
+                      04–06。固定其余四个自由度，专门观察一个安装偏移或偏航误差如何影响闭合残差。参数与上方多帧求解分开。
+                    </p>
+                    {experiment}
+                  </section>
+                </>
+              )}
+            </Explanation>
+          </Scope>
         </DiagramContext.Provider>
       </div>
     </Wrapper>

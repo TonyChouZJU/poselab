@@ -23,7 +23,7 @@ export const physics = {
       [
         '指令、读数和真值',
         '开环以 50 cm/s 指令行驶 2 秒再停，受限速约束。闭环用传感器返回的带偏差位置调节速度。控制器看不到仿真真值。',
-        'y_k=x_k+b,\\quad v_k=\\operatorname{clip}(K(100-y_k),-v_{max},v_{max})',
+        '\\begin{gathered}y_k=x_k+b\\\\ v_k=\\operatorname{clip}(K(100-y_k),-v_{max},v_{max})\\end{gathered}',
       ],
       [
         '闭环仍会有误差',

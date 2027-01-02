@@ -16,7 +16,7 @@ export const foundations = {
       ],
       [
         '先假设电机没有触及限速。把读数代回运动方程，写出真实停车误差如何随时间变化。',
-        '\\epsilon_k=100-x_k,\\quad\\epsilon_{k+1}=(1-K\\Delta t)\\epsilon_k+\\Delta t(Kb-d)',
+        '\\begin{gathered}\\epsilon_k=100-x_k\\\\ \\epsilon_{k+1}=(1-K\\Delta t)\\epsilon_k+\\Delta t(Kb-d)\\end{gathered}',
       ],
       [
         '稳定后相邻两步误差相同。令两边相等，消去公共项。若漂移大于电机能抵消的速度，这个平衡点就不存在。',

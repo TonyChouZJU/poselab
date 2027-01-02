@@ -17,8 +17,8 @@ export const rows = (m: Matrix4, n = 4) =>
 
 // Local Z is the link direction for this ideal 6R chain, in mm.
 export const lengths = [190, 350, 245, 115, 76, 136]
-export function forward(q: number[]) {
-  const local = lengths.map((d, i) =>
+export function forward(q: number[], distances = lengths) {
+  const local = distances.map((d, i) =>
     chain((i === 0 || i === 3 || i === 5 ? rz : ry)(q[i]), tr(0, 0, d)),
   )
   const frames = [new Matrix4()]

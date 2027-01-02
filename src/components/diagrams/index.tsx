@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import type { Id } from '../../curriculum'
+import { Feedback, AxisProjection, Ring, Heights } from './foundations'
 import { Transform, IK, Jacobian, Projection } from './spatial'
 import { Observations, Routes, Chord } from './handEye'
 import { Timing, Support, Cone } from './mechanics'
@@ -7,6 +8,10 @@ import { Gradient, World, Actions, Attention, Confusion } from './models'
 export { DiagramContext } from './frame'
 
 const figures: Partial<Record<Id, Record<number, ComponentType>>> = {
+  feedback: { 1: Feedback },
+  rotation: { 0: AxisProjection },
+  workspace: { 1: Ring },
+  fk: { 1: Heights },
   transform: { 1: Transform },
   pose: { 1: Transform },
   ik: { 1: IK },

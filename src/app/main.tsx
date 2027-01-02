@@ -1,3 +1,6 @@
+import { isFoundation } from '../experiments/foundations'
+import { studies } from '../curriculum/studies'
+import { lessons } from '../curriculum/foundationSteps'
 import { Home, Library } from './Overview'
 import logo from './logo.svg?inline'
 import { useState, useEffect, useRef, type ReactNode } from 'react'
@@ -51,6 +54,8 @@ type Page = keyof typeof pages
 const interfaceLesson = (id: Id) => id === 'vla' || id === 'world' || id === 'calibration'
 const anchor = (id: Id) => {
   const name = location.hash.slice(1)
+  if (isFoundation(id) && ['theory', 'factors', 'python'].some((section) => name === id + '/' + section))
+    return name
   if (interfaceLesson(id) && name === id + '/interfaces') return name
   if (
     id === 'calibration' &&
@@ -118,6 +123,14 @@ const searchIndex = ids.map((id) => {
   const title = [c.name, c.short, c.en, id].join(' ').toLowerCase()
   const topics = [
     c.desc,
+    isFoundation(id)
+      ? [
+          studies[id].title,
+          studies[id].description,
+          ...studies[id].extras.map((p) => p[0]),
+          ...lessons[id].steps.map((s) => s[0]),
+        ].join(' ')
+      : '',
     id === 'calibration' ? 'OpenCV PnP 眼在手上 眼在手外 棋盘格 亚像素 手腕噪声 样本数量 六自由度' : '',
     interfaceLesson(id) ? 'VLA WAM 手眼标定 OpenVLA DreamZero 世界动作模型' : '',
     guides[id].story,
@@ -449,7 +462,11 @@ function App() {
             onClick={() =>
               writeNote(
                 (notes[id]?.trimEnd() ? notes[id].trimEnd() + '\n\n' : '') +
-                  (id === 'calibration' ? handeyeRecord.current + '\n双帧验证 · 眼在手上\n' : '') +
+                  (id === 'calibration'
+                    ? handeyeRecord.current + '\n双帧验证 · 眼在手上\n'
+                    : isFoundation(id)
+                      ? handeyeRecord.current + '\n页首实验\n'
+                      : '') +
                   labRecord(id, values),
               )
             }

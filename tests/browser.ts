@@ -1,6 +1,8 @@
 import { chromium } from 'playwright-core'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import { isFoundation } from '../src/experiments/foundations'
+import { studies } from '../src/curriculum/studies'
 import { course, ids } from '../src/curriculum'
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
@@ -184,6 +186,9 @@ try {
     if (id === 'calibration') {
       assert.equal(await page.locator('.derivation .step').count(), 9)
       assert((await page.locator('.step .katex').count()) >= 18)
+    } else if (isFoundation(id)) {
+      assert.equal(await page.locator('.derivation .step').count(), 8)
+      assert.equal(await page.locator('.step .katex').count(), 11)
     } else assert.equal(await page.locator('.step .katex').count(), 6)
     const diagrams = page.locator('.diagram')
     const count = await diagrams.count()
@@ -201,6 +206,29 @@ try {
         await slider.inputValue(),
       )
       assert(!/NaN|undefined|Infinity/.test(await figure.innerHTML()))
+    }
+    if (isFoundation(id)) {
+      assert.equal(count, 1)
+      await click('影响因素')
+      const panel = page.locator('.studyPanel')
+      assert.equal(await panel.locator('.studyMetrics button').count(), 4)
+      await click('固定当前读数')
+      await click(studies[id].presets[1][0])
+      assert.equal(await panel.locator('.studyMetrics em').count(), 4)
+      assert.equal(await panel.locator('.studyCompare').count(), 1)
+      const axis = panel.getByLabel('扫描变量')
+      await axis.selectOption({ index: 1 })
+      await panel.locator('.studyMetrics button').nth(1).click()
+      await panel.locator('.studyPlot svg').click({ position: { x: 120, y: 63 } })
+      assert(!/NaN|undefined|Infinity/.test(await panel.innerHTML()))
+      await click('载入对照')
+      await click('恢复默认')
+      if (id === 'fk') {
+        await click('学习笔记')
+        await click('插入当前参数与结果')
+        assert.match(await page.locator('textarea').inputValue(), /python3 fk.py/)
+        await click('关闭')
+      }
     }
     if (id === 'calibration') {
       assert.equal(count, 3)
@@ -238,6 +266,20 @@ try {
     assert((await page.locator('.sources a').count()) >= 3)
     assert((await page.locator('.dictionary dt').count()) >= 4)
     if (course[id].group >= 5) assert.equal(await page.locator('.context a').count(), 2)
+    if (isFoundation(id)) {
+      const download = page.waitForEvent('download')
+      await page.getByText('下载完整实验', { exact: true }).click()
+      const py = await download
+      assert.equal(py.suggestedFilename(), id + '.py')
+      const raw = await readFile(
+        new URL('../examples/foundations/' + id + '.py', import.meta.url),
+        'utf8',
+      )
+      assert.equal(await readFile(await py.path(), 'utf8'), raw)
+      await py.delete()
+      await click('完整脚本')
+      assert.equal(await page.locator('.studyCode .codeBox').last().locator('code').textContent(), raw)
+    }
     if (id === 'calibration') {
       const download = page.waitForEvent('download')
       await page.getByText('下载 OpenCV 脚本').click()
@@ -264,9 +306,9 @@ try {
     assert.equal(await page.locator('.switches button').first().getAttribute('aria-pressed'), 'true')
     console.log('PASS ' + course[id].name)
   }
-  assert.equal(diagramCount, 17)
-  assert.equal(illustrated, 15)
-  console.log('PASS 17 linked diagrams and VLA/WAM interface comparisons')
+  assert.equal(diagramCount, 21)
+  assert.equal(illustrated, 19)
+  console.log('PASS 21 linked diagrams and VLA/WAM interface comparisons')
   await page.locator('nav a[href="#intro"]').click()
   await page.getByText('超出容差 · 相差 64 mm').waitFor()
   await click('提前瞄准')
@@ -318,7 +360,27 @@ try {
   )
   assert(!overflow)
   assert.deepEqual(errors, [])
-  console.log('PASS mobile layout and offline rendering')
+  for (const id of ids.filter(isFoundation)) {
+    await page.goto('http://localhost/embodied-lab.html#' + id + '/factors')
+    const panel = page.locator('[id="' + id + '/factors"]')
+    await panel.waitFor()
+    await page.evaluate(() => document.fonts.ready)
+    assert((await panel.boundingBox())!.y < 155)
+    const problems = await page
+      .locator('.step .math,.studyPanel,.studyKnobs,.inPage,.studyControl,.studyMetrics button')
+      .evaluateAll((els) =>
+        els
+          .filter((el) => el.clientWidth === 0 || el.scrollWidth > el.clientWidth + 1)
+          .map((el) => el.className),
+      )
+    assert.deepEqual(problems, [], id + ' small screen: ' + problems)
+    const slider = panel.locator('.studyKnobs input').first()
+    const before = await slider.inputValue()
+    await slider.press(before === (await slider.getAttribute('max')) ? 'ArrowLeft' : 'ArrowRight')
+    assert.notEqual(await slider.inputValue(), before)
+  }
+  assert.deepEqual(errors, [])
+  console.log('PASS mobile layout, all seven sensitivity studies and offline rendering')
 } finally {
   await browser.close()
 }

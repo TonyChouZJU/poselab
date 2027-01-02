@@ -1,3 +1,4 @@
+import { lessons } from '../foundationSteps'
 import type { Id } from '..'
 import type { Guide } from './types'
 import { foundations } from './foundations'
@@ -14,4 +15,10 @@ export const guides: Record<Id, Guide> = {
   ...policies,
   ...models,
   ...decisions,
+}
+
+// Include advanced symbols both beside the derivation and in the math reference.
+for (const key of Object.keys(lessons) as (keyof typeof lessons)[]) {
+  const base = foundations[key]
+  guides[key] = { ...base, symbols: [...base.symbols, ...lessons[key].symbols] }
 }
